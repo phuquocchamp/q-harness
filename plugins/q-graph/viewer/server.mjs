@@ -5,11 +5,11 @@
 
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import { createServer } from 'node:http'
-import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, watchFile, unwatchFile, writeFileSync } from 'node:fs'
+import { closeSync, existsSync, lstatSync, mkdtempSync, openSync, readdirSync, readFileSync, readSync, realpathSync, rmSync, statSync, watchFile, unwatchFile, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { TranscriptIndex, buildTimeline, emptyDetail, emptyTimeline, phaseTitlesOf, runNameOf, stats } from './transcript.mjs'
+import { TranscriptIndex, buildTimeline, emptyDetail, graphFromTimeline, phaseTitlesOf, runNameOf, sessionInfoOf, stats } from './transcript.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 
@@ -57,6 +57,8 @@ const ASSETS = {
   '/reactflow-base.css': ['reactflow-base.css', 'text/css; charset=utf-8'],
   '/q-theme.css': ['q-theme.css', 'text/css; charset=utf-8'],
   '/icon.svg': ['icon.svg', 'image/svg+xml'],
+  '/fonts/Geist-Variable.woff2': ['fonts/Geist-Variable.woff2', 'font/woff2'],
+  '/fonts/GeistMono-Variable.woff2': ['fonts/GeistMono-Variable.woff2', 'font/woff2'],
 }
 
 const serve = (res, [name, type]) => res.writeHead(200, { 'content-type': type }).end(readFileSync(join(here, name)))
@@ -125,7 +127,7 @@ class IndexCache {
   }
 }
 
-/** Full-detail indexes for /detail; slim ones (no inputs or outputs) for /timeline. */
+/** Full-detail indexes for /detail; slim ones (no inputs or outputs) for the graphs of other sessions. */
 const full = new IndexCache(64 * 1024 * 1024, false)
 const slim = new IndexCache(48 * 1024 * 1024, true)
 const AGENT_ID = /^[A-Za-z0-9_@.-]{1,128}$/
@@ -139,23 +141,31 @@ const projectsRoot = () => {
   }
 }
 
-/** The main transcript path from the snapshot, or null unless it is a .jsonl under the projects folder. */
-const transcriptPath = () => {
-  let transcript = null
+/** `path` resolved, or null unless it is a .jsonl file under the projects folder (symlinks followed). */
+const underProjects = path => {
+  if (typeof path !== 'string' || !isAbsolute(path) || !path.endsWith('.jsonl')) return null
   try {
-    transcript = JSON.parse(readSnapshot() ?? 'null')?.transcript ?? null
-  } catch {
-    // A half-written snapshot reads as "not known yet".
-  }
-  if (typeof transcript !== 'string' || !isAbsolute(transcript) || !transcript.endsWith('.jsonl')) return null
-  try {
-    const real = realpathSync(transcript)
+    const real = realpathSync(path)
     const base = projectsRoot()
     return base && real.startsWith(base + sep) ? real : null
   } catch {
     return null
   }
 }
+
+/** This viewer's own session as the snapshot names it: `{ session, transcript }`, each null while unknown. */
+const ownSession = () => {
+  let snap = null
+  try {
+    snap = JSON.parse(readSnapshot() ?? 'null')
+  } catch {
+    // A half-written snapshot reads as "not known yet".
+  }
+  return { session: typeof snap?.session === 'string' ? snap.session : null, transcript: snap?.transcript ?? null }
+}
+
+/** The main transcript path from the snapshot, or null unless it is a .jsonl under the projects folder. */
+const transcriptPath = () => underProjects(ownSession().transcript)
 
 /** A Workflow run's folder name, as the engine mints run ids. */
 const RUN_DIR = /^wf_[A-Za-z0-9_-]{1,120}$/
@@ -208,9 +218,8 @@ const scriptPhases = (sessionDir, runId) => {
   }
 }
 
-/** GET /detail: what happened inside one agent, read on demand from its transcript. */
-const detail = (id, use) => {
-  const transcript = transcriptPath()
+/** GET /detail: what happened inside one agent, read on demand from its session's transcript. */
+const detail = (id, use, transcript) => {
   if (!transcript) return emptyDetail(id, 'no transcript yet')
   if (id !== 'main' && !AGENT_ID.test(id)) return emptyDetail(id, `bad agent id: ${id}`)
   const root = dirname(resolve(transcript))
@@ -236,15 +245,15 @@ const readMeta = path => {
   }
 }
 
-/** GET /timeline: every agent of the session as a lane, read from the transcripts on disk. */
-const timeline = () => {
-  const transcript = transcriptPath()
-  if (!transcript) return emptyTimeline('no transcript yet')
+/**
+ * Every agent of a session as a lane, read from its transcripts on disk (a checked path): the
+ * graph of a session this viewer does not record live. Null when the file is gone.
+ */
+const lanesOf = transcript => {
   const root = dirname(resolve(transcript))
   const path = resolve(transcript)
-  if (!path.startsWith(root + sep)) return emptyTimeline('transcript outside the project folder')
   const main = slim.get(path, root)
-  if (!main) return emptyTimeline('transcript not found')
+  if (!main) return null
   const sessionDir = join(root, basename(transcript, '.jsonl'))
   const folder = join(sessionDir, 'subagents')
   let names = []
@@ -280,6 +289,138 @@ const timeline = () => {
   }
   return buildTimeline({ main, subagents, runs })
 }
+
+// ---- Sessions: every recent session on this machine, read from the transcripts Claude Code keeps ----
+
+/** How far back the sessions list reaches, how many it lists, and how much of each file it reads. */
+const SESSION_DAYS = 7
+const SESSION_MAX = 60
+const HEAD_BYTES = 64 * 1024
+const TAIL_BYTES = 64 * 1024
+/** A transcript written to this recently is `active`; within IDLE_MS, `idle`; else `ended`. */
+const ACTIVE_MS = 90 * 1000
+const IDLE_MS = 30 * 60 * 1000
+const SESSION_ID = /^[A-Za-z0-9-]{8,64}$/
+
+/** Bytes [from, from + n) of an open file as text. */
+const readAt = (fd, from, n) => {
+  const buf = Buffer.alloc(n)
+  const got = readSync(fd, buf, 0, n, from)
+  return buf.toString('utf8', 0, got)
+}
+
+/** Per transcript: what its head and tail say, kept while its size and mtime stay the same. */
+const infoCache = new Map()
+const infoOf = (path, st) => {
+  const hit = infoCache.get(path)
+  if (hit && hit.size === st.size && hit.mtimeMs === st.mtimeMs) return hit.info
+  let info = null
+  let fd
+  try {
+    fd = openSync(path, 'r')
+    const head = readAt(fd, 0, Math.min(HEAD_BYTES, st.size))
+    const tail = st.size > HEAD_BYTES ? readAt(fd, Math.max(HEAD_BYTES, st.size - TAIL_BYTES), Math.min(TAIL_BYTES, st.size - HEAD_BYTES)) : ''
+    info = sessionInfoOf(head, tail)
+  } catch {
+    info = null
+  } finally {
+    if (fd !== undefined) closeSync(fd)
+  }
+  infoCache.set(path, { size: st.size, mtimeMs: st.mtimeMs, info })
+  if (infoCache.size > SESSION_MAX * 4) infoCache.delete(infoCache.keys().next().value)
+  return info
+}
+
+/**
+ * The sessions of the last SESSION_DAYS, newest first: `~/.claude/projects/<project>/<id>.jsonl`,
+ * top level only. Each is listed by its id; the path never leaves the server.
+ */
+const scanSessions = () => {
+  const base = projectsRoot()
+  if (!base) return []
+  const since = Date.now() - SESSION_DAYS * 24 * 3600 * 1000
+  const found = []
+  let projects = []
+  try {
+    projects = readdirSync(base, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name)
+  } catch {
+    return []
+  }
+  for (const project of projects) {
+    let names = []
+    try {
+      names = readdirSync(join(base, project))
+    } catch {
+      continue
+    }
+    for (const name of names) {
+      const m = /^(.+)\.jsonl$/.exec(name)
+      if (!m || !SESSION_ID.test(m[1])) continue
+      const path = join(base, project, name)
+      try {
+        // A link is never followed: a session is a plain file inside the projects folder.
+        const st = lstatSync(path)
+        if (st.isFile() && st.mtimeMs >= since) found.push({ id: m[1], path, mtimeMs: st.mtimeMs, st })
+      } catch {
+        // Gone meanwhile.
+      }
+    }
+  }
+  found.sort((a, b) => b.mtimeMs - a.mtimeMs)
+  return found.slice(0, SESSION_MAX)
+}
+
+/** The transcript of session `id`: this viewer's own, else one from the scan; null when unknown or outside the projects folder. */
+const sessionTranscript = id => {
+  const own = ownSession()
+  if (!id || id === own.session) return transcriptPath()
+  if (!SESSION_ID.test(id)) return null
+  const hit = scanSessions().find(s => s.id === id)
+  return hit ? underProjects(hit.path) : null
+}
+
+/** GET /sessions: the recent sessions, this viewer's own first-class (`self`), grouped by the page. */
+const sessions = () => {
+  const own = ownSession()
+  const now = Date.now()
+  const list = []
+  for (const s of scanSessions()) {
+    const info = infoOf(s.path, s.st)
+    if (!info) continue
+    const age = now - s.mtimeMs
+    list.push({
+      id: s.id,
+      self: s.id === own.session,
+      title: info.title || s.id.slice(0, 8),
+      cwd: info.cwd,
+      branch: info.branch,
+      startedAt: info.startedAt,
+      updatedAt: new Date(s.mtimeMs).toISOString(),
+      activity: age < ACTIVE_MS ? 'active' : age < IDLE_MS ? 'idle' : 'ended',
+    })
+  }
+  // The viewer's own session is listed even before its first transcript write.
+  if (own.session && !list.some(s => s.self)) list.unshift({ id: own.session, self: true, title: own.session.slice(0, 8), cwd: null, branch: null, startedAt: null, updatedAt: new Date(now).toISOString(), activity: 'active' })
+  return { self: own.session, now: new Date(now).toISOString(), sessions: list }
+}
+
+/** GET /session?id=: another session's graph, built from its transcripts (no hooks saw it). */
+const sessionGraph = id => {
+  // This viewer's own session comes over /events; /session only serves the others, by a listed id.
+  const transcript = id && SESSION_ID.test(id) ? sessionTranscript(id) : null
+  if (!transcript) return { session: id, graph: null, error: 'unknown session' }
+  const t = lanesOf(transcript)
+  if (!t) return { session: id, graph: null, error: 'transcript not found' }
+  let active = false
+  try {
+    active = Date.now() - statSync(transcript).mtimeMs < ACTIVE_MS
+  } catch {
+    // Gone meanwhile: shown as ended.
+  }
+  return { session: id, graph: graphFromTimeline(t, { active }), active }
+}
+
+const json = (res, body) => res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(body))
 
 const send = (res, text) => res.write(`data: ${text.replace(/\n/g, '')}\n\n`)
 
@@ -337,23 +478,38 @@ const server = createServer((req, res) => {
     return
   }
   if (url.pathname === '/detail') {
+    const agent = url.searchParams.get('agent') || 'main'
+    const sid = url.searchParams.get('session')
     let body
     try {
-      body = detail(url.searchParams.get('agent') || 'main', url.searchParams.get('use'))
+      // No session: this viewer's own. A session the scan does not know gets an error, never a path.
+      const transcript = sid ? sessionTranscript(sid) : transcriptPath()
+      body = sid && !transcript ? emptyDetail(agent, 'unknown session') : detail(agent, url.searchParams.get('use'), transcript)
     } catch (e) {
-      body = emptyDetail(url.searchParams.get('agent') || 'main', `detail failed: ${e?.message ?? e}`)
+      body = emptyDetail(agent, `detail failed: ${e?.message ?? e}`)
     }
-    res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(body))
+    json(res, body)
     return
   }
-  if (url.pathname === '/timeline') {
+  if (url.pathname === '/sessions') {
     let body
     try {
-      body = timeline()
+      body = sessions()
     } catch (e) {
-      body = emptyTimeline(`timeline failed: ${e?.message ?? e}`)
+      body = { self: null, sessions: [], error: `sessions failed: ${e?.message ?? e}` }
     }
-    res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(body))
+    json(res, body)
+    return
+  }
+  if (url.pathname === '/session') {
+    const id = url.searchParams.get('id') || ''
+    let body
+    try {
+      body = sessionGraph(id)
+    } catch (e) {
+      body = { session: id, graph: null, error: `session failed: ${e?.message ?? e}` }
+    }
+    json(res, body)
     return
   }
   if (url.pathname === '/') {

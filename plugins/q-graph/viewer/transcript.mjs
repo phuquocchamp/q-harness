@@ -1,5 +1,6 @@
 // q-graph node detail: reads a Claude Code transcript (JSONL) and builds what the viewer shows
-// when a node is clicked, and the timeline of every agent's calls. Pure ESM for Node 18+ or Bun, no dependencies.
+// when a node is clicked, every agent of a session as lanes (the graph of a session no hook recorded), and a
+// session's title, folder and branch for the sessions list. Pure ESM for Node 18+ or Bun, no dependencies.
 // A TranscriptIndex remembers how far it has read, so a 15 MB file is parsed once and each later
 // request only reads the lines appended since.
 
@@ -569,5 +570,130 @@ export const buildTimeline = ({ main, subagents = [], runs = [], now = new Date(
   return { now, startedAt, endedAt, lanes: ordered }
 }
 
-/** The Timeline returned when there is nothing to read. */
+/** The lanes returned when there is nothing to read. */
 export const emptyTimeline = (error, now = new Date().toISOString()) => ({ now, startedAt: null, endedAt: null, lanes: [], error })
+
+// ---- Other sessions: what the sessions list and a session's graph are built from ----
+
+/** JSONL lines parsed, skipping a cut first line (`cutHead`), a cut last line and anything not JSON. */
+const records = (text, cutHead) => {
+  const lines = text.split('\n')
+  if (cutHead) lines.shift()
+  lines.pop()
+  const out = []
+  for (const line of lines) {
+    if (!line.trim()) continue
+    try {
+      out.push(JSON.parse(line))
+    } catch {
+      // A torn or foreign line.
+    }
+  }
+  return out
+}
+
+/** The first real prompt a user record holds, on one line; null for tool results, meta and command records. */
+const promptOf = rec => {
+  if (rec?.type !== 'user' || rec.isMeta || !rec.message) return null
+  const c = rec.message.content
+  if (Array.isArray(c) && c.some(b => b?.type === 'tool_result')) return null
+  const text = textOf(c).trim()
+  return text && !text.startsWith('<') ? oneLine(text, 120) : null
+}
+
+/**
+ * What the sessions list shows of a transcript, from its first and last bytes: the latest title Claude Code
+ * gave it (`ai-title`, else a `summary`, else the first prompt), its folder (`cwd`), its latest git branch and
+ * when it started. Null when the text holds no conversation yet.
+ */
+export const sessionInfoOf = (head, tail = '') => {
+  const first = records(head, false)
+  const last = tail ? records(tail, true) : []
+  const all = [...first, ...last]
+  let cwd = null
+  let branch = null
+  let startedAt = null
+  let aiTitle = null
+  let summary = null
+  let prompt = null
+  for (const r of all) {
+    if (!r || typeof r !== 'object') continue
+    if (!cwd && typeof r.cwd === 'string' && r.cwd) cwd = r.cwd
+    if (typeof r.gitBranch === 'string' && r.gitBranch) branch = r.gitBranch
+    if (!startedAt && typeof r.timestamp === 'string' && (r.type === 'user' || r.type === 'assistant')) startedAt = r.timestamp
+    if (r.type === 'ai-title' && typeof r.aiTitle === 'string' && r.aiTitle.trim()) aiTitle = oneLine(r.aiTitle, 120)
+    if (r.type === 'summary' && typeof r.summary === 'string' && r.summary.trim()) summary = oneLine(r.summary, 120)
+    prompt ??= promptOf(r)
+  }
+  if (!startedAt && !cwd) return null
+  return { title: aiTitle || summary || prompt, cwd, branch, startedAt }
+}
+
+const SPAWN_OR_RUN = new Set(['Agent', 'Task', 'Workflow'])
+const ms = t => {
+  const v = Date.parse(t ?? '')
+  return Number.isFinite(v) ? v : null
+}
+
+/**
+ * A session's graph in the snapshot's shape (lib/graph.ts SessionGraph), built from its lanes for a session
+ * no hook of this viewer recorded. `active`: the transcript is still being written, so an open call means its
+ * agent runs (or asks, for AskUserQuestion). Tokens are not in the slim index: null.
+ */
+export const graphFromTimeline = (t, { active = false } = {}) => {
+  const agents = {}
+  const order = []
+  for (const l of t.lanes ?? []) {
+    const open = active ? l.calls.filter(c => c.endedAt == null) : []
+    const tools = {}
+    const toolAt = {}
+    for (const c of l.calls) {
+      if (SPAWN_OR_RUN.has(c.tool)) continue
+      const key = c.useKey || c.tool
+      tools[key] = (tools[key] ?? 0) + 1
+      toolAt[key] = ms(c.endedAt) ?? ms(c.startedAt) ?? 0
+    }
+    const running = open.length > 0
+    const cur = open[open.length - 1]
+    const phase = l.kind === 'workflow' && l.phaseIndex != null
+    agents[l.id] = {
+      id: l.id,
+      parentId: l.id === 'main' ? null : l.parentId ?? 'main',
+      kind: l.kind,
+      type: l.kind === 'main' ? 'main' : l.kind === 'workflow' ? (phase ? 'phase' : 'workflow') : l.kind,
+      label: l.label,
+      model: l.model ?? '',
+      description: l.id === 'main' ? (l.prompts?.[l.prompts.length - 1]?.text ?? '') : l.description ?? '',
+      status: l.id === 'main' ? (running ? 'running' : 'idle') : running ? 'running' : 'completed',
+      startedAt: ms(l.startedAt) ?? 0,
+      endedAt: running ? null : ms(l.endedAt),
+      waitingSince: null,
+      tokens: null,
+      toolCalls: l.calls.length + (l.truncated ?? 0),
+      tools,
+      currentTool: cur?.tool ?? null,
+      currentUse: cur ? (SPAWN_OR_RUN.has(cur.tool) ? null : cur.useKey || cur.tool) : null,
+      inFlight: open.map(c => ({ callId: c.id, tool: c.tool, use: SPAWN_OR_RUN.has(c.tool) ? null : c.useKey || c.tool })),
+      lastEventAt: ms(l.endedAt) ?? 0,
+      toolAt,
+      ...(l.runId ? { runId: l.runId } : {}),
+      ...(phase ? { phase: l.label } : {}),
+    }
+    order.push(l.id)
+  }
+  // A run or phase stands as its agents do: running while one runs, not started with none.
+  const kidsOf = id => order.filter(k => agents[k].parentId === id)
+  const settle = id => {
+    const a = agents[id]
+    if (a.kind !== 'workflow') return [a]
+    const leaves = kidsOf(id).flatMap(settle)
+    const done = leaves.filter(x => x.status !== 'running').length
+    a.status = leaves.some(x => x.status === 'running') ? 'running' : leaves.length ? 'completed' : 'idle'
+    a.progress = `${done}/${leaves.length}${a.type === 'workflow' ? ' agents' : ''}`
+    a.toolCalls = leaves.reduce((n, x) => n + x.toolCalls, 0)
+    if (a.status === 'running') a.endedAt = null
+    return leaves
+  }
+  for (const id of order) if (agents[id].type === 'workflow') settle(id)
+  return { agents, order, messages: [], harness: null, fromDisk: true }
+}

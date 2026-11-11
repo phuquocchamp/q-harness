@@ -3,7 +3,7 @@
 When claude code spawn multiple subagent, agent team i want to visualize it or if it it can i want to have an workflow digram which containt subagent, skills, rule, used ....
 
 - [x] 0.1: roster band, needs-you alert, `/q-graph` pane with the agent tree (Raster, box-drawing edges, moving dots)
-- [ ] 0.2: team view (dagre), time slider, Mermaid export, HTML snapshot with React Flow, SVG + SMIL pane for desktop
+- [ ] 0.2.x: team view (dagre), Mermaid export, HTML snapshot with React Flow, SVG + SMIL pane for desktop
 - [x] Live browser viewer: `/q-graph web` (snapshot file → viewer process → SSE → React Flow)
 - [ ] 0.3: decision (ADR) nodes
 - [ ] 0.4: ADR drafts by Haiku, ADRs through `prompt.compose`, cost per agent type, pixel images (kitty, Ghostty)
@@ -17,4 +17,6 @@ When claude code spawn multiple subagent, agent team i want to visualize it or i
 - [ ] Stuck heuristic: a tool running far past its median, no event for minutes, or the same call repeated
 - [ ] Live tokens and cost per agent in the viewer, from transcript usage (cache reads included)
 - [ ] Format canary: count unknown transcript records and unmatched lanes, show a "format drift?" badge
-- [ ] Replay and static export from `/timeline`; files changed per agent
+- [x] Redesign (0.2.0): the Timeline removed; collapsible cards with a summary pill (running and needs-you counts kept); sessions sidebar from `~/.claude/projects` (`/sessions`, `/session`, `/detail?session=`); node details with tokens breakdown, now running, use stats, errors only and copy; Geist fonts served by the viewer
+- [ ] Needs-you for other sessions without opening them (ExitPlanMode, teammates in their own pane)
+- [ ] Static export of a session's graph; files changed per agent
