@@ -133,6 +133,12 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;min-height:52
 .qt{background:color-mix(in srgb,var(--c) 10%,var(--q-surface));border:1.4px solid var(--c);border-radius:7px;padding:3px 10px;width:206px;font:600 13px var(--q-mono);color:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .qt small{font:400 11px var(--q-mono);opacity:.75;margin-right:6px;text-transform:uppercase;letter-spacing:.04em}
 .qt.hot{background:var(--c);color:var(--q-surface)}
+/* Context rows (skill, MCP, rule) are drawn heavier; plain tools stay neutral until they run. */
+.qt.ctx{border-width:2px;padding:2.4px 10px}
+.qt.tool{background:var(--q-surface);border:1px solid var(--q-line-2);padding:3.4px 10px;color:var(--q-fg-2);font-weight:500}
+.qt.tool.hot{background:var(--c);border-color:var(--c);color:var(--q-surface)}
+/* The context and tools labels on a card's spine. */
+.qg{font:600 10.5px var(--q-sans);letter-spacing:.08em;text-transform:uppercase;color:var(--q-muted);white-space:nowrap;padding:4px 0 0 4px;pointer-events:none}
 .qh{background:var(--q-sunken);border:1.4px dashed var(--q-muted);border-radius:9px;padding:9px 13px;width:336px;font:13px var(--q-mono);color:var(--q-fg)}
 .qh b{display:block;font:600 14.5px var(--q-sans);margin-bottom:4px}
 .qh b span{font:400 12px var(--q-mono);color:var(--q-muted);margin-left:8px}
@@ -143,7 +149,10 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;min-height:52
 .react-flow__controls{box-shadow:var(--q-shadow-1);border:1px solid var(--q-line);border-radius:var(--q-r-md);overflow:hidden}
 .react-flow__controls-button{background:var(--q-surface);border-bottom-color:var(--q-line)}
 .react-flow__controls-button:hover{background:var(--q-sunken)}
-.react-flow__controls-button svg{fill:var(--q-fg)}
+.react-flow__controls-button{width:20px;height:20px;padding:6px}
+.react-flow__controls-button svg{fill:var(--q-fg);max-width:15px;max-height:15px}
+.react-flow__controls-button.tidy svg{fill:none;stroke:var(--q-fg);max-width:17px;max-height:17px}
+.react-flow__controls-button.tidy:disabled svg{opacity:.4}
 .react-flow__minimap{background:var(--q-surface);border:1px solid var(--q-line)}
 .react-flow__minimap-mask{fill:color-mix(in srgb,var(--q-bg) 70%,transparent)}
 .react-flow__edge.selected .react-flow__edge-path,.react-flow__edge:focus-visible .react-flow__edge-path{stroke:var(--q-accent)}
@@ -352,8 +361,28 @@ details.fold.sec[open]>summary{margin-bottom:6px}
     return { kind: 'tool', label: key }
   }
   const useHot = (a, key, now) => a.currentUse === key || now - ((a.toolAt || {})[key] ?? -Infinity) < GLOW_MS
-  /** Every use a card lists, in first-use order: none is folded away. */
-  const usesOf = (a, now) => Object.entries(a.tools || {}).map(([key, calls]) => ({ key, ...useOf(key), calls, at: (a.toolAt || {})[key] || 0, hot: useHot(a, key, now) }))
+  /** Every use a card lists: skills, MCP servers and rules first, then tools, each in first-use order. */
+  const usesOf = (a, now) => {
+    const all = Object.entries(a.tools || {}).map(([key, calls]) => ({ key, ...useOf(key), calls, at: (a.toolAt || {})[key] || 0, hot: useHot(a, key, now) }))
+    return [...all.filter(u => u.kind !== 'tool'), ...all.filter(u => u.kind === 'tool')]
+  }
+  /**
+   * The rows under a card, each with its y relative to the card. With any context use, a `context N` label
+   * heads the context rows and a `tools N calls` label the tools; with tools only, there is no label.
+   */
+  const useRows = (a, now) => {
+    const uses = usesOf(a, now)
+    const ctx = uses.filter(u => u.kind !== 'tool'), tools = uses.filter(u => u.kind === 'tool')
+    const rows = []
+    let y = ROW - 14
+    const label = (key, text) => { rows.push({ id: 'grp:' + a.id + ':' + key, text, y }); y += LABEL_ROW }
+    const add = u => { rows.push({ id: 'use:' + a.id + ':' + u.key, use: u, y }); y += USE_ROW }
+    if (ctx.length) label('ctx', 'context ' + ctx.length)
+    ctx.forEach(add)
+    if (ctx.length && tools.length) label('tools', 'tools ' + plural(tools.reduce((n, u) => n + u.calls, 0), 'call'))
+    tools.forEach(add)
+    return { rows, height: y - (ROW - 14) }
+  }
   const useText = u => (u.kind === 'tool' || u.kind === 'mcp' || u.calls > 1) && u.kind !== 'rule' ? u.label + ' ×' + u.calls : u.label
   const harnessLines = hz => {
     const list = xs => (xs.length ? ': ' + xs.join(', ') : '')
@@ -386,7 +415,7 @@ details.fold.sec[open]>summary{margin-bottom:6px}
   // Left-to-right tree: one column per depth; each agent takes a band of rows (its card, then its
   // uses), its first child level with it; the harness card on top. A folded agent keeps one row for
   // the summary of what it hides, and none of its uses or children are placed.
-  const COL = 336, ROW = 102, USE_ROW = 33, USE_X = 28, HARNESS_H = 210
+  const COL = 336, ROW = 102, USE_ROW = 33, LABEL_ROW = 24, USE_X = 28, HARNESS_H = 210
   /** Where a card's edges attach: the middle of its title row, so a parent and the child level with it join in one straight line. */
   const PORT_Y = 21
   /** Children per parent, in appearance order; `keep` (the Working filter) drops the rest. */
@@ -416,12 +445,11 @@ details.fold.sec[open]>summary{margin-bottom:6px}
         cursor = Math.max(cursor, y + ROW + USE_ROW + 10)
         return
       }
-      const uses = a ? usesOf(a, now) : []
-      const rows = uses.length
+      const { rows, height } = a ? useRows(a, now) : { rows: [], height: 0 }
       // Relative to the agent's card: a use node is a child of its card, so the two move together.
-      uses.forEach((use, i) => pos.set('use:' + id + ':' + use.key, { x: USE_X, y: ROW - 14 + i * USE_ROW }))
+      for (const r of rows) pos.set(r.id, { x: USE_X, y: r.y })
       for (const k of (kids.get(id) || []).filter(k => !seen.has(k))) place(k, depth + 1)
-      cursor = Math.max(cursor, y + ROW + rows * USE_ROW + (rows ? 10 : 0))
+      cursor = Math.max(cursor, y + ROW + height + (rows.length ? 10 : 0))
     }
     place('main', 0)
     if (g.harness) pos.set('harness', { x: 0, y: 0 })
@@ -490,10 +518,12 @@ details.fold.sec[open]>summary{margin-bottom:6px}
   }
   function Use({ data, selected }) {
     const u = data.u
-    return h('div', { className: 'qt' + (u.hot ? ' hot' : '') + (selected ? ' sel' : ''), style: { '--c': USE_VAR[u.kind] }, title: u.key, role: 'group', 'aria-label': u.kind + ' ' + u.label + ', ' + u.calls + (u.calls === 1 ? ' call' : ' calls') },
+    return h('div', { className: 'qt ' + (u.kind === 'tool' ? 'tool' : 'ctx') + (u.hot ? ' hot' : '') + (selected ? ' sel' : ''), style: { '--c': USE_VAR[u.kind] }, title: u.key, role: 'group', 'aria-label': u.kind + ' ' + u.label + ', ' + u.calls + (u.calls === 1 ? ' call' : ' calls') },
       h(RF.Handle, { type: 'target', position: RF.Position.Left }),
       u.kind === 'tool' ? null : h('small', null, u.kind), useText(u))
   }
+  /** A label on a card's spine: `context 4` above the context rows, `tools 27 calls` above the tools. */
+  const Group = ({ data }) => h('div', { className: 'qg' }, data.text)
   /** What a folded card hides, as one pill under it; a click on it unfolds the card. */
   function Summary({ data }) {
     const s = data.s
@@ -512,16 +542,33 @@ details.fold.sec[open]>summary{margin-bottom:6px}
   /** How far right of its parent's card a trunk runs, as the terminal draws it (lib/raster.ts): one trunk per parent. */
   const TRUNK_X = 22, ARROW = 7
   /**
-   * A tree edge drawn the way the terminal pane draws it: square corners, straight runs.
+   * A tree edge drawn the way the terminal pane draws it: straight runs, with softly rounded bends.
    * From a card's right side: out to the parent's trunk, along it, then right into the child (`├──▸`).
    * From a card's bottom (its uses): down the spine, then right into the use (`├▸`).
    * Every child of a parent shares the parent's trunk x, so siblings hang off one line.
    */
+  /** Corner radius of a tree edge's bends, clamped to half the shorter run so short hops stay clean. */
+  const CORNER = 8
+  /** An orthogonal polyline as an SVG path whose bends are rounded with quadratic curves. */
+  const roundedPath = pts => {
+    let d = 'M' + pts[0][0] + ',' + pts[0][1]
+    for (let i = 1; i < pts.length - 1; i++) {
+      const [px, py] = pts[i - 1], [cx, cy] = pts[i], [nx, ny] = pts[i + 1]
+      const l1 = Math.hypot(cx - px, cy - py), l2 = Math.hypot(nx - cx, ny - cy)
+      const r = Math.min(CORNER, l1 / 2, l2 / 2)
+      if (r < 0.5) { d += ' L' + cx + ',' + cy; continue }
+      const ax = cx + ((px - cx) / l1) * r, ay = cy + ((py - cy) / l1) * r
+      const bx = cx + ((nx - cx) / l2) * r, by = cy + ((ny - cy) / l2) * r
+      d += ' L' + ax + ',' + ay + ' Q' + cx + ',' + cy + ' ' + bx + ',' + by
+    }
+    const [lx, ly] = pts[pts.length - 1]
+    return d + ' L' + lx + ',' + ly
+  }
   const treePath = p => {
-    const tx = p.targetX - ARROW, ty = p.targetY
-    if (p.sourcePosition === 'bottom') return 'M' + p.sourceX + ',' + p.sourceY + ' V' + ty + ' H' + tx
+    const tx = p.targetX - ARROW, ty = p.targetY, s = [p.sourceX, p.sourceY]
+    if (p.sourcePosition === 'bottom') return roundedPath([s, [p.sourceX, ty], [tx, ty]])
     const x = Math.min(p.sourceX + TRUNK_X, tx)
-    return Math.abs(p.sourceY - ty) < 0.5 ? 'M' + p.sourceX + ',' + p.sourceY + ' H' + tx : 'M' + p.sourceX + ',' + p.sourceY + ' H' + x + ' V' + ty + ' H' + tx
+    return Math.abs(p.sourceY - ty) < 0.5 ? roundedPath([s, [tx, ty]]) : roundedPath([s, [x, p.sourceY], [x, ty], [tx, ty]])
   }
   function Flow(p) {
     const d = p.data || {}
@@ -530,11 +577,11 @@ details.fold.sec[open]>summary{margin-bottom:6px}
     const color = d.active ? d.color : 'var(--q-edge, var(--q-muted))'
     const head = d.dashed ? null : h('path', { d: 'M' + p.targetX + ',' + p.targetY + ' l' + -ARROW + ',' + -ARROW / 2 + ' v' + ARROW + ' z', style: { fill: color, opacity: d.faint && !d.active ? 0.6 : 1 } })
     return h(React.Fragment, null,
-      h(RF.BaseEdge, { path, style: { stroke: color, strokeWidth: d.active ? 2 : 1.2, strokeDasharray: d.dashed ? '5 4' : undefined, opacity: d.faint && !d.active ? 0.6 : 1, strokeLinejoin: 'miter', strokeLinecap: 'square' } }),
+      h(RF.BaseEdge, { path, style: { stroke: color, strokeWidth: d.active ? 2 : 1.2, strokeDasharray: d.dashed ? '5 4' : undefined, opacity: d.faint && !d.active ? 0.6 : 1, strokeLinejoin: 'round', strokeLinecap: 'round' } }),
       head,
       d.active ? h('circle', { r: 4.5, style: { fill: d.color } }, h('animateMotion', { dur: '0.9s', repeatCount: 'indefinite', path })) : null)
   }
-  const nodeTypes = { agent: Agent, use: Use, sum: Summary, harness: HarnessCard }
+  const nodeTypes = { agent: Agent, use: Use, sum: Summary, grp: Group, harness: HarnessCard }
   const edgeTypes = { flow: Flow }
 
   /** `keep`: the agent ids to draw (the Working filter), or null for all of them. `folded`: the collapsed cards. */
@@ -556,10 +603,11 @@ details.fold.sec[open]>summary{margin-bottom:6px}
         continue
       }
       // Each agent's own uses hang under its card, one edge each: two agents on Bash are two nodes.
-      for (const use of usesOf(a, now)) {
-        const nid = 'use:' + id + ':' + use.key
-        nodes.push({ id: nid, type: 'use', parentNode: id, draggable: false, position: pos.get(nid), data: { u: use } })
-        edges.push({ id: id + '>' + nid, source: id, sourceHandle: 'u', target: nid, type: 'flow', data: { active: use.hot, color: USE_VAR[use.kind], faint: true } })
+      for (const r of useRows(a, now).rows) {
+        if (!r.use) { nodes.push({ id: r.id, type: 'grp', parentNode: id, draggable: false, selectable: false, focusable: false, position: pos.get(r.id), data: { text: r.text } }); continue }
+        const use = r.use
+        nodes.push({ id: r.id, type: 'use', parentNode: id, draggable: false, position: pos.get(r.id), data: { u: use } })
+        edges.push({ id: id + '>' + r.id, source: id, sourceHandle: 'u', target: r.id, type: 'flow', data: { active: use.hot, color: USE_VAR[use.kind], faint: true } })
       }
     }
     for (const m of g.messages || []) {
@@ -919,9 +967,9 @@ details.fold.sec[open]>summary{margin-bottom:6px}
             task ? h('small', null, task) : null)
         })) : null,
       h(Fetched, { st }, d => h(React.Fragment, null,
-        d.agent && d.agent.prompt ? h('details', { className: 'fold' }, h('summary', null, 'prompt'), h(Md, { text: d.agent.prompt })) : null,
-        d.agent && d.agent.result ? h('details', { className: 'fold' }, h('summary', null, 'result'), h(Md, { text: d.agent.result })) : null,
-        h(CallsFold, { focus, title: 'calls' + (d.agent && d.agent.toolCalls > (d.calls || []).length ? ' · latest ' + d.calls.length + ' of ' + d.agent.toolCalls : d.calls && d.calls.length ? ' · ' + d.calls.length : '') },
+        d.agent && d.agent.prompt ? h('details', { className: 'fold', open: true }, h('summary', null, 'prompt'), h(Md, { text: d.agent.prompt })) : null,
+        d.agent && d.agent.result ? h('details', { className: 'fold', open: true }, h('summary', null, 'result'), h(Md, { text: d.agent.result })) : null,
+        h(CallsFold, { focus, title: 'tool calls' + (d.agent && d.agent.toolCalls > (d.calls || []).length ? ' · latest ' + d.calls.length + ' of ' + d.agent.toolCalls : d.calls && d.calls.length ? ' · ' + d.calls.length : '') },
           h(ErrBar, { calls: d.calls || [], on: errorsOnly, set: setErrorsOnly }),
           h(Calls, { g, detail: d, open, toggle, onSelect, focus, errorsOnly, empty: d.error ? '' : 'no tool calls yet' })))))
   }
@@ -957,7 +1005,7 @@ details.fold.sec[open]>summary{margin-bottom:6px}
       st.data ? h(UseStats, { u, calls: st.data.calls || [] }) : null,
       h(KV, { rows: [by, ['key', u.key]] }),
       h(Fetched, { st }, d => h(React.Fragment, null,
-        h(CallsFold, { focus, title: 'calls · newest first' + (d.calls && d.calls.length ? ' · ' + d.calls.length : '') },
+        h(CallsFold, { focus, title: 'tool calls · newest first' + (d.calls && d.calls.length ? ' · ' + d.calls.length : '') },
           h(ErrBar, { calls: d.calls || [], on: errorsOnly, set: setErrorsOnly }),
           h(Calls, { g, detail: d, open, toggle, onSelect, focus, errorsOnly, empty: d.error ? '' : 'no calls found' })))))
   }
@@ -1042,7 +1090,7 @@ details.fold.sec[open]>summary{margin-bottom:6px}
       h(SideCtx.Provider, { value: { wide, toggleWide, pinned, togglePin } }, h('div', { className: 'scroll' }, children)))
   }
 
-  const PIN_KEY = 'q-graph.pin', WORK_KEY = 'q-graph.working', NAV_KEY = 'q-graph.nav', GROUPS_KEY = 'q-graph.groups'
+  const PIN_KEY = 'q-graph.pin', WORK_KEY = 'q-graph.working', NAV_KEY = 'q-graph.nav', GROUPS_KEY = 'q-graph.groups.v2'
   const loadPref = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v } catch (e) { return d } }
   const savePref = (k, v) => { try { localStorage.setItem(k, v) } catch (e) { /* private window: the choice resets */ } }
 
@@ -1119,8 +1167,16 @@ details.fold.sec[open]>summary{margin-bottom:6px}
   function Nav({ data, selfId, shownId, selfG, shownG, now, sel, onPick, onAgent, onHide }) {
     const [q, setQ] = React.useState('')
     const [filter, setFilter] = React.useState('all')
-    const [shut, setShut] = React.useState(() => { try { return new Set(JSON.parse(loadPref(GROUPS_KEY, '[]'))) } catch (e) { return new Set() } })
-    const flip = key => setShut(s => { const n = new Set(s); n.has(key) ? n.delete(key) : n.add(key); savePref(GROUPS_KEY, JSON.stringify([...n].slice(-100))); return n })
+    // Folder groups start collapsed; `folds` keeps only the groups the user opened or closed by hand ({ cwd: open }).
+    const [folds, setFolds] = React.useState(() => { try { const v = JSON.parse(loadPref(GROUPS_KEY, '{}')); return v && typeof v === 'object' && !Array.isArray(v) ? v : {} } catch (e) { return {} } })
+    const flip = (key, open) => setFolds(f => {
+      const { [key]: _, ...rest } = f
+      const n = { ...rest, [key]: !open }
+      const keys = Object.keys(n)
+      // Keep the newest 100 choices.
+      savePref(GROUPS_KEY, JSON.stringify(Object.fromEntries(keys.slice(-100).map(k => [k, n[k]]))))
+      return n
+    })
     const list = (data && Array.isArray(data.sessions)) ? data.sessions : []
     // A session's state: this one's from its live graph; the shown one's from its graph while active; else its activity.
     const stateOf = s => (s.self ? graphState(selfG) : s.id === shownId && shownG && s.activity === 'active' ? graphState(shownG) : s.activity)
@@ -1155,9 +1211,10 @@ details.fold.sec[open]>summary{margin-bottom:6px}
           h('b', null, 'Needs you · ' + asking.length),
           asking.map(a => h('button', { key: a.id, onClick: () => { onPick(selfId); onAgent(a.id) } }, h('i'), h('span', null, a.label), h('small', null, a.currentTool || 'asking')))) : null,
         groups.map(gr => {
-          const open = !shut.has(gr.key)
+          // Collapsed by default; the group holding the shown session opens, and every group opens while searching.
+          const open = needle ? true : gr.key in folds ? folds[gr.key] : gr.items.some(s => s.id === shownId)
           return h('section', { key: gr.key, className: 'ngrp' },
-            h('button', { className: 'nghead', 'aria-expanded': open, title: tildeOf(gr.cwd), onClick: () => flip(gr.key) },
+            h('button', { className: 'nghead', 'aria-expanded': open, title: tildeOf(gr.cwd), onClick: () => flip(gr.key, open) },
               h('span', { className: 'nav-ic', style: { background: hueOf(gr.name) }, 'aria-hidden': true }, gr.name.slice(0, 1).toUpperCase()),
               h('b', null, gr.name), h('small', null, gr.items[0].branch || ''), h('em', null, String(gr.items.length)), CHEVRON(open)),
             open ? h('ul', { className: 'nses' }, gr.items.map(s => {
@@ -1358,22 +1415,24 @@ details.fold.sec[open]>summary{margin-bottom:6px}
           nodes, edges, nodeTypes, edgeTypes, minZoom: 0.2, maxZoom: 2,
           onInit: inst => { rf.current = inst; setReady(n => n + 1) },
           onNodesChange: changes => {
-            for (const c of changes) if (c.type === 'position' && c.position && !c.id.startsWith('use:') && !c.id.startsWith('sum:')) { moved.current.set(c.id, c.position); if (!movedAny) setMovedAny(true) }
+            for (const c of changes) if (c.type === 'position' && c.position && !c.id.startsWith('use:') && !c.id.startsWith('sum:') && !c.id.startsWith('grp:')) { moved.current.set(c.id, c.position); if (!movedAny) setMovedAny(true) }
             // Selection belongs to `sel`; React Flow's own select changes would fight it.
             onNodesChange(changes.filter(c => c.type !== 'select' && c.type !== 'remove'))
           },
           nodesDraggable: true, panOnDrag: true, zoomOnScroll: true, zoomOnPinch: true, selectNodesOnDrag: false,
           deleteKeyCode: null, selectionKeyCode: null, multiSelectionKeyCode: null,
           // A summary pill unfolds its card; any other node is selected.
-          onNodeClick: (_, n) => (n.type === 'sum' ? onFold(n.data.owner) : setSel(n.id)),
+          onNodeClick: (_, n) => (n.type === 'grp' ? null : n.type === 'sum' ? onFold(n.data.owner) : setSel(n.id)),
           onPaneClick: () => setSel(null),
           proOptions: { hideAttribution: true },
         },
           h(RF.Background, { gap: 22, size: 1.3, color: cssVar('--q-grid') }),
           h(RF.Controls, { showInteractive: false },
             // Tidy: drop every manual drag so all cards go back to the tree layout.
-            h(RF.ControlButton, { title: 'Tidy layout: put moved cards back in the tree', 'aria-label': 'Tidy layout', disabled: !movedAny, onClick: tidy }, '⟲')),
-          h(RF.MiniMap, { pannable: true, zoomable: true, nodeColor: n => cssVar(n.type === 'use' ? USE_TOKEN[n.data.u?.kind] : n.type === 'sum' ? '--q-muted' : KIND[n.data.a?.kind]) || cssVar('--q-muted') }))),
+            h(RF.ControlButton, { className: 'tidy', title: 'Reset layout: put moved cards back in the tree', 'aria-label': 'Reset layout', disabled: !movedAny, onClick: tidy },
+              h('svg', { viewBox: '0 0 16 16', strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true },
+                h('path', { d: 'M2.5 8a5.5 5.5 0 1 0 1.6-3.9' }), h('path', { d: 'M2.5 2.5v3h3' })))),
+          h(RF.MiniMap, { pannable: true, zoomable: true, nodeColor: n => n.type === 'grp' ? 'transparent' : cssVar(n.type === 'use' ? USE_TOKEN[n.data.u?.kind] : n.type === 'sum' ? '--q-muted' : KIND[n.data.a?.kind]) || cssVar('--q-muted') }))),
       shown ? h(Sidebar, { g, sid, snap: sid ? other : snap, sel: shown, now, onSelect: setSel, onClose: close, width: sideW, onResize: resize, pinned, togglePin }) : null)
 
     return h('div', { className: 'shell' },
