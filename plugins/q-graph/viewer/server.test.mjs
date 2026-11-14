@@ -1,7 +1,7 @@
 // Run with: node --test viewer/server.test.mjs
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { request } from 'node:http'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -11,7 +11,10 @@ import { fileURLToPath } from 'node:url'
 const here = dirname(fileURLToPath(import.meta.url))
 const base = mkdtempSync(join(tmpdir(), 'q-graph-servertest-'))
 const projects = join(base, 'projects')
-const session = join(projects, 'proj', 'sess.jsonl')
+/** The session under test: an id the sessions scan accepts, its transcript and its folder. */
+const SID = 'aaaa1111-0000-sess'
+const session = join(projects, 'proj', `${SID}.jsonl`)
+const sessDir = join(projects, 'proj', SID)
 const SUBAGENTS = 300
 const at = s => `2026-10-14T10:00:${String(s % 60).padStart(2, '0')}.000Z`
 const rec = r => `${JSON.stringify(r)}\n`
@@ -40,10 +43,10 @@ const get = (path, { host = `127.0.0.1:${info.port}`, token = info.token } = {})
   })
 
 before(async () => {
-  mkdirSync(join(projects, 'proj', 'sess', 'subagents'), { recursive: true })
-  writeFileSync(session, rec({ type: 'user', timestamp: at(0), message: { role: 'user', content: 'hello' } }) + call('main1', 1))
+  mkdirSync(join(sessDir, 'subagents'), { recursive: true })
+  writeFileSync(session, rec({ type: 'user', timestamp: at(0), cwd: '/work/demo', gitBranch: 'feat/x', message: { role: 'user', content: 'hello' } }) + rec({ type: 'ai-title', aiTitle: 'Demo session' }) + call('main1', 1))
   for (let i = 0; i < SUBAGENTS; i++) {
-    writeFileSync(join(projects, 'proj', 'sess', 'subagents', `agent-a${i}.jsonl`), call(`s${i}`, 2))
+    writeFileSync(join(sessDir, 'subagents', `agent-a${i}.jsonl`), call(`s${i}`, 2))
   }
   // A stale viewer folder from a crashed run, and a fresh one that must stay.
   staleDir = join(tmpdir(), 'q-graph-Zz9Zz9')
@@ -91,9 +94,11 @@ test('startup sweeps stale viewer folders and creates the snapshot with mode 060
 })
 
 test('401 without or with a wrong token, 200 with the token', async () => {
-  assert.equal((await get('/timeline', { token: null })).status, 401)
-  assert.equal((await get('/timeline', { token: 'nope' })).status, 401)
-  assert.equal((await get('/timeline', { token: info.token + 'x' })).status, 401)
+  for (const path of ['/sessions', `/session?id=${SID}`, '/detail?agent=main', '/events']) {
+    assert.equal((await get(path, { token: null })).status, 401, path)
+    assert.equal((await get(path, { token: 'nope' })).status, 401, path)
+    assert.equal((await get(path, { token: info.token + 'x' })).status, 401, path)
+  }
   assert.equal((await get('/snapshot.json')).status, 200)
   assert.equal((await get('/')).status, 200)
 })
@@ -121,7 +126,7 @@ test('403 for a Host other than 127.0.0.1:<port> or localhost:<port>', async () 
 })
 
 test('every response carries the security headers; the CSP allows the page CDNs', async () => {
-  for (const res of [await get('/'), await get('/timeline'), await get('/timeline', { token: null })]) {
+  for (const res of [await get('/'), await get('/sessions'), await get('/sessions', { token: null })]) {
     assert.match(res.headers['content-security-policy'], /default-src 'none'/)
     assert.match(res.headers['content-security-policy'], /script-src [^;]*https:\/\/cdnjs\.cloudflare\.com[^;]*https:\/\/cdn\.jsdelivr\.net/)
     assert.match(res.headers['content-security-policy'], /frame-ancestors 'none'/)
@@ -140,19 +145,76 @@ test('a bad agent id is rejected without echoing paths', async () => {
   assert.ok(!JSON.stringify(missing).includes(base))
 })
 
-test('/timeline has the lane shape, and many subagent files are parsed once', async () => {
+test('the Timeline is gone: /timeline is 404', async () => {
+  assert.equal((await get('/timeline')).status, 404)
+})
+
+test('the Geist fonts are served as woff2 without a token', async () => {
+  for (const f of ['Geist-Variable.woff2', 'GeistMono-Variable.woff2']) {
+    const res = await get(`/fonts/${f}`, { token: null })
+    assert.equal(res.status, 200)
+    assert.equal(res.headers['content-type'], 'font/woff2')
+  }
+})
+
+test('/session builds a session graph from its transcripts, and many subagent files are parsed once', async () => {
   const stat = async () => JSON.parse((await get('/stats')).body).bytesParsed
-  const res = await get('/timeline')
+  const res = await get(`/session?id=${SID}`)
   assert.equal(res.status, 200)
-  const tl = JSON.parse(res.body)
-  assert.equal(tl.error, undefined)
-  assert.equal(tl.lanes.length, SUBAGENTS + 1)
-  assert.equal(tl.lanes[0].id, 'main')
-  assert.deepEqual(Object.keys(tl.lanes[0].calls[0]).sort(), ['endedAt', 'hint', 'id', 'isError', 'startedAt', 'tool', 'useKey'])
+  const { graph, error } = JSON.parse(res.body)
+  assert.equal(error, undefined)
+  assert.equal(graph.order.length, SUBAGENTS + 1)
+  assert.equal(graph.order[0], 'main')
+  assert.equal(graph.fromDisk, true)
+  // The transcript was just written, so a call with no result yet means its agent still runs.
+  const sub = graph.agents.a0
+  assert.deepEqual([sub.kind, sub.parentId, sub.status, sub.currentTool, sub.tools.Bash, sub.tokens], ['subagent', 'main', 'running', 'Bash', 1, null])
   const first = await stat()
   assert.ok(first > 0)
-  for (let i = 0; i < 3; i++) assert.equal(JSON.parse((await get('/timeline')).body).lanes.length, SUBAGENTS + 1)
-  assert.equal(await stat(), first, 'repeat polls must not re-parse any file');
+  for (let i = 0; i < 3; i++) assert.equal(JSON.parse((await get(`/session?id=${SID}`)).body).graph.order.length, SUBAGENTS + 1)
+  assert.equal(await stat(), first, 'repeat polls must not re-parse any file')
+  // Untouched for long, the same open call is history: the agent is done.
+  const old = new Date(Date.now() - 3600 * 1000)
+  utimesSync(session, old, old)
+  const ended = JSON.parse((await get(`/session?id=${SID}`)).body)
+  assert.deepEqual([ended.active, ended.graph.agents.a0.status, ended.graph.agents.main.status], [false, 'completed', 'idle'])
+  utimesSync(session, new Date(), new Date())
+})
+
+test('/sessions lists recent sessions with title, folder, branch and activity; the snapshot names this one', async () => {
+  writeFileSync(info.file, JSON.stringify({ session: SID, transcript: session }))
+  const body = JSON.parse((await get('/sessions')).body)
+  assert.equal(body.self, SID)
+  const me = body.sessions.find(x => x.id === SID)
+  assert.deepEqual([me.self, me.title, me.cwd, me.branch, me.activity], [true, 'Demo session', '/work/demo', 'feat/x', 'active'])
+  assert.ok(!JSON.stringify(body).includes(base), 'no path of the projects folder is sent')
+  writeFileSync(info.file, JSON.stringify({ transcript: session }))
+})
+
+test('a session id is only ever looked up in the scan: unknown, traversal and linked files get an error', async () => {
+  const outside = join(base, 'secret.jsonl')
+  writeFileSync(outside, rec({ type: 'user', timestamp: at(0), cwd: '/secret', message: { role: 'user', content: 'secret prompt' } }))
+  const link = join(projects, 'proj', 'bbbb2222-link.jsonl')
+  symlinkSync(outside, link)
+  try {
+    for (const id of ['cccc3333-none', '../../secret', 'bbbb2222-link', '']) {
+      assert.match(JSON.parse((await get(`/session?id=${encodeURIComponent(id)}`)).body).error, /unknown session/, id)
+      assert.equal(JSON.parse((await get(`/detail?session=${encodeURIComponent(id || 'x')}&agent=main`)).body).error, 'unknown session', id)
+    }
+    const list = JSON.parse((await get('/sessions')).body)
+    assert.ok(!list.sessions.some(x => x.id === 'bbbb2222-link'), 'a linked transcript is not listed')
+    assert.ok(!JSON.stringify(list).includes('secret prompt'))
+  } finally {
+    rmSync(link, { force: true })
+  }
+})
+
+test('/detail?session= reads that session\'s transcripts', async () => {
+  writeFileSync(info.file, JSON.stringify({ transcript: null }))
+  const d = JSON.parse((await get(`/detail?session=${SID}&agent=a1`)).body)
+  assert.equal(d.error, undefined)
+  assert.deepEqual(d.calls.map(c => c.id), ['s1'])
+  writeFileSync(info.file, JSON.stringify({ transcript: session }))
 })
 
 test('a transcript outside the projects folder or not .jsonl is not served', async () => {
@@ -160,7 +222,7 @@ test('a transcript outside the projects folder or not .jsonl is not served', asy
   writeFileSync(outside, call('o', 1))
   for (const transcript of [outside, join(base, 'projects', 'proj', 'sess', 'subagents', 'agent-a1.meta.json')]) {
     writeFileSync(info.file, JSON.stringify({ transcript }))
-    assert.equal(JSON.parse((await get('/timeline')).body).error, 'no transcript yet')
+    assert.equal(JSON.parse((await get('/detail?agent=main')).body).error, 'no transcript yet')
   }
   writeFileSync(info.file, JSON.stringify({ transcript: session }))
 })
@@ -182,8 +244,8 @@ test('SSE clients are capped', async () => {
   assert.equal(codes.filter(c => c === 503).length, 2)
 })
 
-test('a Workflow run: its agents are read from subagents/workflows/<runId>/ and hang under a run lane', async () => {
-  const sess = join(projects, 'proj', 'sess')
+test('a Workflow run: its agents are read from subagents/workflows/<runId>/ and hang under its run and phase', async () => {
+  const sess = sessDir
   const runDir = join(sess, 'subagents', 'workflows', 'wf_t1')
   mkdirSync(runDir, { recursive: true })
   mkdirSync(join(sess, 'workflows'), { recursive: true })
@@ -201,11 +263,11 @@ test('a Workflow run: its agents are read from subagents/workflows/<runId>/ and 
   assert.equal(detail.error, undefined)
   assert.deepEqual(detail.calls.map(c => c.id), ['w1call'])
 
-  const tl = JSON.parse((await get('/timeline')).body)
-  const run = tl.lanes.find(l => l.id === 'wf_t1')
-  const agent = tl.lanes.find(l => l.id === 'w1')
-  assert.deepEqual([run.kind, run.label, run.parentId, run.spawnCallId, run.depth], ['workflow', 'audit', 'main', 'wfcall', 1])
-  assert.deepEqual([agent.parentId, agent.label, agent.description, agent.depth, agent.runId], ['wf_t1.Verify', 'check one claim', 'check one claim', 3, 'wf_t1'])
-  assert.deepEqual(tl.lanes.filter(l => l.parentId === 'wf_t1').map(l => [l.id, l.label, l.description]), [['wf_t1.Scan', 'Scan', 'not started'], ['wf_t1.Verify', 'Verify', '1 agent']])
-  assert.equal(tl.lanes.length, SUBAGENTS + 5)
+  const { graph: g } = JSON.parse((await get(`/session?id=${SID}`)).body)
+  const run = g.agents.wf_t1
+  const agent = g.agents.w1
+  assert.deepEqual([run.kind, run.type, run.label, run.parentId, run.status, run.progress], ['workflow', 'workflow', 'audit', 'main', 'running', '0/1 agents'])
+  assert.deepEqual([agent.parentId, agent.label, agent.runId], ['wf_t1.Verify', 'check one claim', 'wf_t1'])
+  assert.deepEqual(g.order.filter(id => g.agents[id].parentId === 'wf_t1').map(id => [id, g.agents[id].type, g.agents[id].status]), [['wf_t1.Scan', 'phase', 'idle'], ['wf_t1.Verify', 'phase', 'running']])
+  assert.equal(g.order.length, SUBAGENTS + 5)
 })

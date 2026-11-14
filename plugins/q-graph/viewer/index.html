@@ -13,18 +13,112 @@
    graph kinds only; UI chrome and "running" use --q-accent. */
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
-body{background:var(--q-bg);color:var(--q-fg);font:15px/1.5 var(--q-sans);display:flex;flex-direction:column}
-header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:10px 16px;border-bottom:1px solid var(--q-line);background:var(--q-surface)}
-header h1{font:700 17px var(--q-mono);margin:0;display:flex;align-items:center;gap:8px}
-header h1 img{width:20px;height:20px}
-.live{font:600 13px var(--q-mono);color:var(--q-ok)}
+/* Geist and Geist Mono (SIL OFL 1.1, fonts/OFL.txt), served by the viewer itself; the system stacks stay as fallbacks. */
+@font-face{font-family:'Geist';src:url(fonts/Geist-Variable.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:'Geist Mono';src:url(fonts/GeistMono-Variable.woff2) format('woff2');font-weight:100 900;font-display:swap}
+:root{--q-sans:'Geist',system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--q-mono:'Geist Mono',ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace}
+body{background:var(--q-bg);color:var(--q-fg);font:14.5px/1.5 var(--q-sans)}
+/* The shell: the sessions sidebar, then the shown session (its header over the canvas and the detail sidebar). */
+.shell{display:flex;height:100%}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.main>.body{flex:1;min-height:0;position:relative}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;min-height:52px;padding:7px 16px;border-bottom:1px solid var(--q-line);background:var(--q-surface)}
+.navbtn{all:unset;cursor:pointer;display:grid;place-items:center;width:30px;height:30px;border-radius:7px;color:var(--q-muted);border:1px solid var(--q-line)}
+.navbtn:hover{background:var(--q-sunken);color:var(--q-fg)}
+.navbtn:focus-visible{outline:2px solid var(--q-accent)}
+.stitle{display:flex;flex-direction:column;min-width:0;max-width:52ch}
+.stitle b{font:600 15px/1.3 var(--q-sans);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stitle small{font:12px/1.3 var(--q-mono);color:var(--q-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.live{font:600 13px var(--q-mono);color:var(--q-ok);white-space:nowrap}
 .live.off{color:var(--q-bad)}
+.live.past{color:var(--q-muted)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* Sessions sidebar. */
+.nav{width:288px;flex:none;display:flex;flex-direction:column;min-height:0;background:var(--q-surface);border-right:1px solid var(--q-line);font-size:13.5px}
+.nbrand{display:flex;align-items:center;gap:8px;min-height:52px;padding:0 8px 0 14px;border-bottom:1px solid var(--q-line)}
+.nbrand img{width:20px;height:20px}
+.nbrand b{font:700 15px var(--q-sans)}
+.nlive{margin-left:auto;font:600 11.5px var(--q-mono);color:var(--q-ok);background:var(--q-ok-soft);border-radius:999px;padding:1px 8px}
+.nbrand .x{all:unset;cursor:pointer;display:grid;place-items:center;width:28px;height:28px;border-radius:6px;color:var(--q-muted);font:18px/1 var(--q-sans)}
+.nbrand .x:hover{background:var(--q-sunken);color:var(--q-fg)}
+.nbrand .x:focus-visible{outline:2px solid var(--q-accent)}
+.ntop{padding:10px 12px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid var(--q-line)}
+.ntop input{font:inherit;font-size:13px;padding:6px 10px;border:1px solid var(--q-line-2);border-radius:8px;background:var(--q-sunken);color:var(--q-fg)}
+.ntop input:focus-visible{outline:2px solid var(--q-accent);outline-offset:-1px}
+.nchips{display:flex;gap:4px}
+.nchip{all:unset;cursor:pointer;display:flex;gap:6px;align-items:center;border:1px solid var(--q-line-2);border-radius:999px;padding:2px 10px;font:600 12px var(--q-sans);color:var(--q-fg-2)}
+.nchip small{font:500 11.5px var(--q-mono);color:var(--q-muted)}
+.nchip[aria-pressed="true"]{background:var(--q-fg);border-color:var(--q-fg);color:var(--q-surface)}
+.nchip[aria-pressed="true"] small{color:var(--q-surface)}
+.nchip:focus-visible{outline:2px solid var(--q-accent)}
+.nlist{flex:1;min-height:0;overflow:auto;padding:6px 8px 12px}
+.nneeds{margin:4px 2px 8px;border:1px solid var(--q-warn-line);background:var(--q-warn-soft);border-radius:10px;padding:7px 9px}
+.nneeds b{display:block;font:700 11px var(--q-sans);text-transform:uppercase;letter-spacing:.06em;color:var(--q-warn)}
+.nneeds button{all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;width:100%;padding:3px 0;box-sizing:border-box}
+.nneeds button i{width:8px;height:8px;border-radius:50%;background:var(--q-warn);flex:none}
+.nneeds button span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nneeds button small{font:11.5px var(--q-mono);color:var(--q-warn)}
+.nneeds button:focus-visible{outline:2px solid var(--q-accent)}
+.ngrp+.ngrp{margin-top:2px}
+.nghead{all:unset;cursor:pointer;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:100%;padding:7px 6px;border-radius:8px;color:var(--q-muted)}
+.nghead:hover{background:var(--q-sunken)}
+.nghead:focus-visible{outline:2px solid var(--q-accent)}
+.nghead b{font:600 13px var(--q-sans);color:var(--q-fg)}
+.nghead small{flex:1;min-width:0;font:11.5px var(--q-mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nghead em{font:normal 11.5px var(--q-mono)}
+.nav-ic{flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:6px;color:var(--q-surface);font:700 11px var(--q-sans)}
+.nses{list-style:none;margin:0 0 4px 15px;padding:0 0 0 9px;border-left:1px solid var(--q-line)}
+.nses>li{border-radius:8px}
+.nses>li.on{background:var(--q-sunken)}
+.nrow{all:unset;cursor:pointer;box-sizing:border-box;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:1px 8px;width:100%;padding:5px 7px;border-radius:8px}
+.nrow:hover{background:var(--q-sunken)}
+.nrow:focus-visible{outline:2px solid var(--q-accent);outline-offset:-2px}
+.nrow .nt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.nses>li.on .nrow .nt{font-weight:650}
+.nrow em{font:normal 11.5px var(--q-mono);color:var(--q-muted)}
+.nrow small{grid-column:2/4;font:11.5px var(--q-mono);color:var(--q-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Session state: shape and lightness differ, not hue alone. */
+.sd{width:9px;height:9px;border-radius:50%;box-sizing:border-box;border:1.6px solid var(--q-muted);background:transparent}
+.sd.running{background:var(--q-accent);border-color:var(--q-accent)}
+.sd.active{border-color:var(--q-accent);background:var(--q-accent-soft)}
+.sd.waiting{border-color:var(--q-accent);border-style:dashed}
+.sd.needs{background:var(--q-warn);border-color:var(--q-warn);border-radius:2px;transform:rotate(45deg)}
+.sd.ended{background:var(--q-line-2);border-color:var(--q-line-2)}
+.nout{list-style:none;margin:0;padding:0 4px 6px 12px}
+.nout button{all:unset;cursor:pointer;box-sizing:border-box;display:flex;align-items:center;gap:6px;width:100%;padding:2px 6px;border-radius:6px;font-size:12.5px}
+.nout button:hover,.nout button.on{background:color-mix(in srgb,var(--c) 12%,transparent)}
+.nout button:focus-visible{outline:2px solid var(--q-accent);outline-offset:-2px}
+.nout i{width:7px;height:7px;border-radius:2px;background:var(--c);flex:none}
+.nout span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nout em{font:normal 11px var(--q-mono);white-space:nowrap}
+.nfoot{padding:8px 12px;border-top:1px solid var(--q-line);font:11.5px var(--q-mono);color:var(--q-muted)}
+.scrim{display:none}
+/* The canvas toolbar: the legend and the fold buttons float over the graph. */
+.ovl{position:absolute;top:10px;left:10px;right:10px;z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none}
+.ovl>*{pointer-events:auto}
+.ovl .legend{background:var(--q-surface);border:1px solid var(--q-line);border-radius:8px;padding:4px 10px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.ovl .tools{margin-left:auto;display:flex;gap:6px}
+.btn{all:unset;cursor:pointer;border:1px solid var(--q-line-2);background:var(--q-surface);border-radius:7px;padding:3px 10px;font:600 12.5px var(--q-sans);color:var(--q-fg-2);white-space:nowrap}
+.btn:hover{background:var(--q-sunken);color:var(--q-fg)}
+.btn:focus-visible{outline:2px solid var(--q-accent)}
+.btn[disabled]{opacity:.5;cursor:default}
+.btn[aria-pressed="true"]{background:var(--q-fg);color:var(--q-surface);border-color:var(--q-fg)}
 .counts{display:flex;gap:12px;font:12.5px var(--q-mono);color:var(--q-muted);margin-left:auto;flex-wrap:wrap}
 .counts b{color:var(--q-fg);font-weight:700}
-#app{flex:1;min-height:0;position:relative}
+#app{height:100%;position:relative}
 .empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--q-muted);font:14px var(--q-mono);text-align:center;padding:24px}
 .qn{background:var(--q-surface);border:1.6px solid var(--k);border-left-width:6px;border-radius:9px;padding:9px 13px;width:268px;color:var(--q-fg);box-shadow:0 1px 2px rgba(0,0,0,.08)}
 .qn .h{display:flex;gap:8px;align-items:baseline;white-space:nowrap;overflow:hidden}
+/* The fold button on a card that has uses or child agents. */
+.qn .cv{all:unset;flex:none;align-self:center;display:grid;place-items:center;width:20px;height:20px;margin-left:-4px;border-radius:5px;background:var(--q-sunken);color:var(--q-fg-2);cursor:pointer}
+.qn .cv:hover{background:color-mix(in srgb,var(--k) 18%,var(--q-surface));color:var(--q-fg)}
+.qn .cv:focus-visible{outline:2px solid var(--q-accent)}
+/* What a folded card hides, as a pill under it. */
+.qs{border:1.4px dashed var(--k);background:color-mix(in srgb,var(--k) 9%,var(--q-surface));border-radius:999px;padding:3px 12px;font:600 12.5px var(--q-mono);color:var(--q-fg-2);white-space:nowrap;cursor:pointer}
+.qs:hover{background:color-mix(in srgb,var(--k) 16%,var(--q-surface))}
+.qs .w{color:var(--q-warn)}
+.qs .r{color:var(--q-accent)}
+.qs .d{color:var(--q-ok)}
 .qn .h b{font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis}
 .qn .h span{font:12px var(--q-mono);color:var(--q-muted)}
 .qn .h i{font:normal 12px var(--q-mono);color:var(--q-muted);margin-left:auto}
@@ -39,6 +133,12 @@ header h1 img{width:20px;height:20px}
 .qt{background:color-mix(in srgb,var(--c) 10%,var(--q-surface));border:1.4px solid var(--c);border-radius:7px;padding:3px 10px;width:206px;font:600 13px var(--q-mono);color:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .qt small{font:400 11px var(--q-mono);opacity:.75;margin-right:6px;text-transform:uppercase;letter-spacing:.04em}
 .qt.hot{background:var(--c);color:var(--q-surface)}
+/* Context rows (skill, MCP, rule) are drawn heavier; plain tools stay neutral until they run. */
+.qt.ctx{border-width:2px;padding:2.4px 10px}
+.qt.tool{background:var(--q-surface);border:1px solid var(--q-line-2);padding:3.4px 10px;color:var(--q-fg-2);font-weight:500}
+.qt.tool.hot{background:var(--c);border-color:var(--c);color:var(--q-surface)}
+/* The context and tools labels on a card's spine. */
+.qg{font:600 10.5px var(--q-sans);letter-spacing:.08em;text-transform:uppercase;color:var(--q-muted);white-space:nowrap;padding:4px 0 0 4px;pointer-events:none}
 .qh{background:var(--q-sunken);border:1.4px dashed var(--q-muted);border-radius:9px;padding:9px 13px;width:336px;font:13px var(--q-mono);color:var(--q-fg)}
 .qh b{display:block;font:600 14.5px var(--q-sans);margin-bottom:4px}
 .qh b span{font:400 12px var(--q-mono);color:var(--q-muted);margin-left:8px}
@@ -49,7 +149,10 @@ header h1 img{width:20px;height:20px}
 .react-flow__controls{box-shadow:var(--q-shadow-1);border:1px solid var(--q-line);border-radius:var(--q-r-md);overflow:hidden}
 .react-flow__controls-button{background:var(--q-surface);border-bottom-color:var(--q-line)}
 .react-flow__controls-button:hover{background:var(--q-sunken)}
-.react-flow__controls-button svg{fill:var(--q-fg)}
+.react-flow__controls-button{width:20px;height:20px;padding:6px}
+.react-flow__controls-button svg{fill:var(--q-fg);max-width:15px;max-height:15px}
+.react-flow__controls-button.tidy svg{fill:none;stroke:var(--q-fg);max-width:17px;max-height:17px}
+.react-flow__controls-button.tidy:disabled svg{opacity:.4}
 .react-flow__minimap{background:var(--q-surface);border:1px solid var(--q-line)}
 .react-flow__minimap-mask{fill:color-mix(in srgb,var(--q-bg) 70%,transparent)}
 .react-flow__edge.selected .react-flow__edge-path,.react-flow__edge:focus-visible .react-flow__edge-path{stroke:var(--q-accent)}
@@ -77,6 +180,10 @@ header h1 img{width:20px;height:20px}
   header>*{flex:none}
   .legend,.counts{flex-wrap:nowrap}
   .counts{margin-left:0}
+  .nav{position:fixed;top:0;bottom:0;left:0;z-index:30;width:min(86vw,300px);box-shadow:0 8px 32px rgba(0,0,0,.25)}
+  .scrim{display:block;position:fixed;inset:0;z-index:29;background:rgba(0,0,0,.3)}
+  .ovl .legend{display:none}
+  .stitle{max-width:60vw}
 }
 /* The header stays put while the detail scrolls under it. */
 .side .top{position:sticky;top:0;z-index:2;display:flex;align-items:flex-start;gap:4px;margin:0 -16px;padding:12px 10px 10px 16px;background:var(--q-surface);border-bottom:1px solid var(--q-line)}
@@ -168,68 +275,41 @@ details.fold.sec[open]>summary{margin-bottom:6px}
 .call .body{padding:0 2px 8px}
 .call .body h4{margin:8px 0 2px;font:600 11.5px var(--q-sans);color:var(--q-muted);text-transform:uppercase;letter-spacing:.06em}
 .ok{color:var(--q-ok)} .bad{color:var(--q-bad)} .run{color:var(--q-accent)}
+.call.err>.r{background:color-mix(in srgb,var(--q-bad) 8%,transparent)}
+.call .body h4{display:flex;align-items:center;gap:8px}
+.copy{all:unset;cursor:pointer;margin-left:auto;font:600 11px var(--q-mono);color:var(--q-muted);border:1px solid var(--q-line);border-radius:4px;padding:0 7px;text-transform:none;letter-spacing:0}
+.copy:hover{color:var(--q-fg)}
+.copy:focus-visible{outline:2px solid var(--q-accent)}
+.cbar{display:flex;align-items:center;gap:8px;margin:2px 0 6px;font-size:12.5px}
+.stats .bad b{color:var(--q-bad)}
+/* Token breakdown, the calls running now, and one bar per call of a use. */
+.tokbar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--q-sunken);margin-top:12px}
+.tokbar i{display:block;height:100%}
+.tokl{display:flex;flex-wrap:wrap;gap:3px 14px;margin-top:6px;font-size:12.5px;color:var(--q-muted)}
+.tokl i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
+.tokl b{color:var(--q-fg);font:600 12.5px var(--q-mono)}
+.tokb .note{margin:4px 0 0;font-size:12px}
+.now{margin-top:12px;border:1px solid var(--q-accent-line);background:var(--q-accent-soft);border-radius:8px;padding:7px 10px}
+.now>b{display:block;font:700 11px var(--q-sans);text-transform:uppercase;letter-spacing:.06em;color:var(--q-accent)}
+.nowr{display:flex;gap:8px;align-items:baseline;font:13px var(--q-mono)}
+.nowr small{flex:1;min-width:0;color:var(--q-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nowr em{font-style:normal;color:var(--q-accent)}
+.spark{display:flex;align-items:flex-end;gap:2px;height:42px;margin-top:10px;padding-bottom:1px;border-bottom:1px solid var(--q-line)}
+.spark i{flex:1;min-width:2px;max-width:14px;background:var(--q-k-tool);opacity:.55;border-radius:2px 2px 0 0}
+.spark i.bad{background:var(--q-bad);opacity:1}
 .legend{display:flex;gap:10px;font:12px var(--q-mono);color:var(--q-muted);flex-wrap:wrap}
 .legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;background:var(--c)}
 .call.focus>.r{background:color-mix(in srgb,var(--q-accent) 12%,transparent)}
-/* Graph | Timeline switch in the header. */
+/* All | Working switch in the header. */
 .seg{display:inline-flex;border:1px solid var(--q-line);border-radius:7px;overflow:hidden}
 .seg button{all:unset;cursor:pointer;font:600 13px var(--q-mono);padding:4px 11px;color:var(--q-muted)}
 .seg button+button{border-left:1px solid var(--q-line)}
 .seg button[aria-pressed="true"]{background:var(--q-fg);color:var(--q-surface)}
 .seg button:focus-visible{outline:2px solid var(--q-accent);outline-offset:-2px}
-/* Timeline: a toolbar, then one scroller holding a sticky axis row and sticky lane labels. */
-.tl{display:flex;flex-direction:column;height:100%}
-.tl-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:6px 10px;border-bottom:1px solid var(--q-line);background:var(--q-surface);font:13px var(--q-mono)}
-.tl-bar button{all:unset;cursor:pointer;border:1px solid var(--q-line);border-radius:6px;padding:2px 10px;font:600 13px var(--q-mono);color:var(--q-fg);background:var(--q-surface)}
-.tl-bar button:hover{background:var(--q-sunken)}
-.tl-bar button[aria-pressed="true"]{background:color-mix(in srgb,var(--q-accent) 14%,var(--q-surface));border-color:var(--q-accent);color:var(--q-accent)}
-.tl-bar button:focus-visible{outline:2px solid var(--q-accent)}
-.tl-bar .info{color:var(--q-muted);margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tl-scroll{flex:1;min-height:0;overflow:auto;position:relative}
-.tl-axis{position:sticky;top:0;z-index:4;display:flex;height:26px;background:var(--q-surface);border-bottom:1px solid var(--q-line)}
-.tl-corner{position:sticky;left:0;z-index:5;flex:none;background:var(--q-surface);border-right:1px solid var(--q-line);font:600 11.5px var(--q-mono);color:var(--q-muted);text-transform:uppercase;letter-spacing:.06em;padding:6px 10px}
-.tl-ticks{position:relative;flex:none;height:100%;overflow:hidden}
-.tl-tick{position:absolute;bottom:0;height:7px;border-left:1px solid var(--q-muted)}
-.tl-tick span{position:absolute;bottom:7px;left:3px;font:11.5px var(--q-mono);color:var(--q-muted);white-space:nowrap}
-.tl-brklab{position:absolute;top:0;bottom:0;display:grid;place-items:center;cursor:help;font:11px var(--q-mono);color:var(--q-muted);white-space:nowrap;overflow:visible}
-.tl-body{display:flex;position:relative}
-.tl-labels{position:sticky;left:0;z-index:3;flex:none;background:var(--q-surface);border-right:1px solid var(--q-line)}
-.tl-lab{all:unset;box-sizing:border-box;display:block;width:100%;cursor:pointer;padding:3px 8px;border-bottom:1px solid var(--q-line);overflow:hidden}
-.tl-lab:hover{background:var(--q-sunken)}
-.tl-lab.on{background:color-mix(in srgb,var(--k) 14%,var(--q-surface));box-shadow:inset 3px 0 0 var(--k)}
-.tl-lab:focus-visible{outline:2px solid var(--q-accent);outline-offset:-2px}
-.tl-lab b{display:block;font:600 13.5px/1.3 var(--q-sans);color:var(--k);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tl-lab small{display:block;font:11.5px/1.3 var(--q-mono);color:var(--q-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tl-canvas{position:relative;z-index:0;flex:none;overflow:hidden}
-.tl-row{position:absolute;left:0;right:0;border-bottom:1px solid var(--q-line)}
-.tl-row.on{background:color-mix(in srgb,var(--k) 7%,transparent)}
-.tl-life{position:absolute;height:3px;border-radius:2px;background:var(--k);opacity:.55}
-.tl-brk{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--q-muted) 18%,transparent) 0 3px,transparent 3px 7px);border-left:1px dashed var(--q-line);border-right:1px dashed var(--q-line);z-index:1;pointer-events:none}
-.tb{position:absolute;height:12px;border-radius:3px;background:var(--c);cursor:pointer;z-index:2}
-.tb:hover{filter:brightness(1.15);z-index:3}
-.tb.err{box-shadow:0 0 0 1.5px var(--q-bad);background:color-mix(in srgb,var(--c) 55%,var(--q-surface))}
-.tb.run{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.35) 0 4px,transparent 4px 8px);background-size:11.3px 11.3px;animation:tlrun 1s linear infinite}
-.tb.hit{outline:1px solid var(--q-fg);outline-offset:1px}
-.tb.sel{outline:2.5px solid var(--q-accent);outline-offset:2px;z-index:4}
-@keyframes tlrun{to{background-position:11.3px 0}}
-@media (prefers-reduced-motion: reduce){.tb.run{animation:none}}
-.tl-prompt{position:absolute;width:9px;height:9px;margin-left:-4.5px;transform:rotate(45deg);background:var(--q-surface);border:1.5px solid var(--q-accent);z-index:3;cursor:help}
-.tl-now{position:absolute;top:0;bottom:0;width:0;border-left:1.5px solid var(--q-ok);z-index:3;pointer-events:none}
-.tl-links{position:absolute;left:0;top:0;pointer-events:none;z-index:1;overflow:visible}
-.tl-tip{position:fixed;z-index:20;pointer-events:none;max-width:420px;background:var(--q-surface);border:1px solid var(--q-line);border-radius:6px;padding:6px 9px;font:12.5px/1.45 var(--q-mono);box-shadow:0 2px 8px rgba(0,0,0,.18)}
-.tl-tip b{font-weight:600}
-.tl-tip div{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
-<header>
-  <h1><img src="icon.svg" alt="">q-graph</h1>
-  <span id="views"></span>
-  <span class="live off" id="live">● connecting</span>
-  <span class="legend"><span><i style="--c:var(--q-k-main)"></i>main</span><span><i style="--c:var(--q-k-sub)"></i>subagent</span><span><i style="--c:var(--q-k-team)"></i>teammate</span><span><i style="--c:var(--q-k-run)"></i>workflow</span><span><i style="--c:var(--q-k-tool)"></i>tool</span><span><i style="--c:var(--q-k-skill)"></i>skill</span><span><i style="--c:var(--q-k-mcp)"></i>mcp</span><span><i style="--c:var(--q-k-rule)"></i>rule</span></span>
-  <span class="counts" id="counts"></span>
-</header>
-<div id="app"><div class="empty">Waiting for the session's first snapshot…</div></div>
+<div id="app"><div class="empty">Loading q-graph…</div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js" integrity="sha384-DGyLxAyjq0f9SPpVevD6IgztCFlnMF6oW/XQGmfe+IsZ8TqEiDrcHkMLKI6fiB/Z" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js" integrity="sha384-gTGxhz21lVGYNMcdJOyq01Edg0jhn/c22nsx0kyqP0TxaV5WVdsSH1fSDUf5YJj1" crossorigin="anonymous"></script>
@@ -281,8 +361,28 @@ details.fold.sec[open]>summary{margin-bottom:6px}
     return { kind: 'tool', label: key }
   }
   const useHot = (a, key, now) => a.currentUse === key || now - ((a.toolAt || {})[key] ?? -Infinity) < GLOW_MS
-  /** Every use a card lists, in first-use order: none is folded away. */
-  const usesOf = (a, now) => Object.entries(a.tools || {}).map(([key, calls]) => ({ key, ...useOf(key), calls, at: (a.toolAt || {})[key] || 0, hot: useHot(a, key, now) }))
+  /** Every use a card lists: skills, MCP servers and rules first, then tools, each in first-use order. */
+  const usesOf = (a, now) => {
+    const all = Object.entries(a.tools || {}).map(([key, calls]) => ({ key, ...useOf(key), calls, at: (a.toolAt || {})[key] || 0, hot: useHot(a, key, now) }))
+    return [...all.filter(u => u.kind !== 'tool'), ...all.filter(u => u.kind === 'tool')]
+  }
+  /**
+   * The rows under a card, each with its y relative to the card. With any context use, a `context N` label
+   * heads the context rows and a `tools N calls` label the tools; with tools only, there is no label.
+   */
+  const useRows = (a, now) => {
+    const uses = usesOf(a, now)
+    const ctx = uses.filter(u => u.kind !== 'tool'), tools = uses.filter(u => u.kind === 'tool')
+    const rows = []
+    let y = ROW - 14
+    const label = (key, text) => { rows.push({ id: 'grp:' + a.id + ':' + key, text, y }); y += LABEL_ROW }
+    const add = u => { rows.push({ id: 'use:' + a.id + ':' + u.key, use: u, y }); y += USE_ROW }
+    if (ctx.length) label('ctx', 'context ' + ctx.length)
+    ctx.forEach(add)
+    if (ctx.length && tools.length) label('tools', 'tools ' + plural(tools.reduce((n, u) => n + u.calls, 0), 'call'))
+    tools.forEach(add)
+    return { rows, height: y - (ROW - 14) }
+  }
   const useText = u => (u.kind === 'tool' || u.kind === 'mcp' || u.calls > 1) && u.kind !== 'rule' ? u.label + ' ×' + u.calls : u.label
   const harnessLines = hz => {
     const list = xs => (xs.length ? ': ' + xs.join(', ') : '')
@@ -313,11 +413,13 @@ details.fold.sec[open]>summary{margin-bottom:6px}
   }
 
   // Left-to-right tree: one column per depth; each agent takes a band of rows (its card, then its
-  // uses), its first child level with it; the harness card on top.
-  const COL = 336, ROW = 102, USE_ROW = 33, USE_X = 28, HARNESS_H = 210
+  // uses), its first child level with it; the harness card on top. A folded agent keeps one row for
+  // the summary of what it hides, and none of its uses or children are placed.
+  const COL = 336, ROW = 102, USE_ROW = 33, LABEL_ROW = 24, USE_X = 28, HARNESS_H = 210
   /** Where a card's edges attach: the middle of its title row, so a parent and the child level with it join in one straight line. */
   const PORT_Y = 21
-  function layout(g, now, keep) {
+  /** Children per parent, in appearance order; `keep` (the Working filter) drops the rest. */
+  function kidsMap(g, keep) {
     const kids = new Map()
     for (const id of g.order) {
       const a = g.agents[id]
@@ -325,6 +427,10 @@ details.fold.sec[open]>summary{margin-bottom:6px}
       const p = a.parentId && g.agents[a.parentId] ? a.parentId : 'main'
       kids.set(p, [...(kids.get(p) || []), id])
     }
+    return kids
+  }
+  function layout(g, now, keep, folded) {
+    const kids = kidsMap(g, keep)
     const pos = new Map()
     let cursor = g.harness ? HARNESS_H : 0
     const seen = new Set()
@@ -333,17 +439,61 @@ details.fold.sec[open]>summary{margin-bottom:6px}
       const y = cursor
       pos.set(id, { x: depth * COL, y })
       const a = g.agents[id]
-      const uses = a ? usesOf(a, now) : []
-      const rows = uses.length
+      if (folded.has(id) && canFold(a, kids.get(id))) {
+        // Relative to the agent's card, like a use: the summary moves with it.
+        pos.set('sum:' + id, { x: USE_X, y: ROW - 14 })
+        cursor = Math.max(cursor, y + ROW + USE_ROW + 10)
+        return
+      }
+      const { rows, height } = a ? useRows(a, now) : { rows: [], height: 0 }
       // Relative to the agent's card: a use node is a child of its card, so the two move together.
-      uses.forEach((use, i) => pos.set('use:' + id + ':' + use.key, { x: USE_X, y: ROW - 14 + i * USE_ROW }))
+      for (const r of rows) pos.set(r.id, { x: USE_X, y: r.y })
       for (const k of (kids.get(id) || []).filter(k => !seen.has(k))) place(k, depth + 1)
-      cursor = Math.max(cursor, y + ROW + rows * USE_ROW + (rows ? 10 : 0))
+      cursor = Math.max(cursor, y + ROW + height + (rows.length ? 10 : 0))
     }
     place('main', 0)
     if (g.harness) pos.set('harness', { x: 0, y: 0 })
-    return pos
+    return { pos, kids }
   }
+  /** An agent folds when it has something to hide: uses or child agents. */
+  const canFold = (a, kids) => !!a && ((kids && kids.length > 0) || Object.keys(a.tools || {}).length > 0)
+  /** Live for the summary of a folded card: running or starting, waiting on a message, or needing you. */
+  const busy = a => LIVE.has(a.status) || a.status === 'waiting' || needsYou(a)
+  /**
+   * What a folded card hides: its agents (phases counted on their own), its uses, every call under it,
+   * and how many hidden agents still run or need you, so folding never hides an alert.
+   */
+  function hiddenOf(g, id, kids) {
+    const a = g.agents[id]
+    const out = { agents: 0, phases: 0, uses: Object.keys(a.tools || {}).length, calls: Object.values(a.tools || {}).reduce((n, c) => n + c, 0), running: 0, needs: 0, done: 0 }
+    const walk = k => {
+      for (const c of kids.get(k) || []) {
+        const x = g.agents[c]
+        if (!x) continue
+        if (x.kind === 'workflow') out.phases++
+        else {
+          out.agents++
+          out.calls += x.toolCalls || 0
+          if (needsYou(x)) out.needs++
+          else if (busy(x)) out.running++
+          else out.done++
+        }
+        walk(c)
+      }
+    }
+    walk(id)
+    return out
+  }
+  const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many || one + 's')
+  /** The summary pill's text parts: `+ 5 agents · 2 phases · 112 calls`, then the live counts on their own. */
+  const hiddenText = s => [
+    s.agents ? plural(s.agents, 'agent') : '',
+    s.phases ? plural(s.phases, 'phase') : '',
+    !s.agents && s.uses ? plural(s.uses, 'use') : '',
+    s.calls ? plural(s.calls, 'call') : '',
+  ].filter(Boolean).join(' · ')
+
+  const CHEVRON = open => h('svg', { width: 12, height: 12, viewBox: '0 0 12 12', fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, 'aria-hidden': true }, h('path', { d: open ? 'M3 4.5l3 3 3-3' : 'M4.5 3l3 3-3 3' }))
 
   function Agent({ data, selected }) {
     const a = data.a, now = data.now
@@ -352,9 +502,15 @@ details.fold.sec[open]>summary{margin-bottom:6px}
       : a.status === 'idle' && data.waiting ? ['⏸ ' + waitingText(data.waiting), 'var(--q-muted)'] : STATUS[a.status] || ['', '']
     const cls = 'qn ' + a.status + (ask ? ' ask' : '') + (selected ? ' sel' : '')
     const task = sameAsLabel(a) ? '' : firstLine(a.description, 90)
+    // The fold button: nodrag so pressing it never drags the card, stopPropagation so it never selects it.
+    const fold = data.canFold ? h('button', {
+      className: 'cv nodrag', 'aria-expanded': !data.folded, 'aria-label': (data.folded ? 'Expand ' : 'Collapse ') + a.label,
+      title: data.folded ? 'Show what it hides' : 'Collapse its agents and uses',
+      onClick: e => { e.stopPropagation(); data.onFold(a.id) }, onKeyDown: e => e.stopPropagation(),
+    }, CHEVRON(!data.folded)) : null
     return h('div', { className: cls, style: { '--k': kvar(a.kind) }, role: 'group', 'aria-label': a.kind + ' ' + a.label + ', ' + (ask ? 'needs you' : a.status === 'idle' && data.waiting ? waitingText(data.waiting) : a.status), title: [a.label + ' · ' + (shortModel(a.model) || a.kind), a.description].filter(Boolean).join('\n') },
       h(RF.Handle, { type: 'target', position: RF.Position.Left, style: { top: PORT_Y } }),
-      h('div', { className: 'h' }, h('b', null, a.label), h('i', null, since(a, now))),
+      h('div', { className: 'h' }, fold, h('b', null, a.label), h('i', null, since(a, now))),
       task ? h('div', { className: 't' }, task) : null,
       h('div', { className: 's' }, h('span', { style: { color: st[1] } }, st[0]), h('em', null, [a.status === 'idle' && data.waiting ? '' : shortModel(a.model), tokText(a)].filter(Boolean).join(' · '))),
       h(RF.Handle, { type: 'source', position: RF.Position.Right, id: 'r', style: { top: PORT_Y } }),
@@ -362,9 +518,21 @@ details.fold.sec[open]>summary{margin-bottom:6px}
   }
   function Use({ data, selected }) {
     const u = data.u
-    return h('div', { className: 'qt' + (u.hot ? ' hot' : '') + (selected ? ' sel' : ''), style: { '--c': USE_VAR[u.kind] }, title: u.key, role: 'group', 'aria-label': u.kind + ' ' + u.label + ', ' + u.calls + (u.calls === 1 ? ' call' : ' calls') },
+    return h('div', { className: 'qt ' + (u.kind === 'tool' ? 'tool' : 'ctx') + (u.hot ? ' hot' : '') + (selected ? ' sel' : ''), style: { '--c': USE_VAR[u.kind] }, title: u.key, role: 'group', 'aria-label': u.kind + ' ' + u.label + ', ' + u.calls + (u.calls === 1 ? ' call' : ' calls') },
       h(RF.Handle, { type: 'target', position: RF.Position.Left }),
       u.kind === 'tool' ? null : h('small', null, u.kind), useText(u))
+  }
+  /** A label on a card's spine: `context 4` above the context rows, `tools 27 calls` above the tools. */
+  const Group = ({ data }) => h('div', { className: 'qg' }, data.text)
+  /** What a folded card hides, as one pill under it; a click on it unfolds the card. */
+  function Summary({ data }) {
+    const s = data.s
+    return h('div', { className: 'qs', style: { '--k': data.color }, role: 'button', 'aria-label': 'Expand ' + data.label + ': ' + hiddenText(s), title: 'Click to expand' },
+      h(RF.Handle, { type: 'target', position: RF.Position.Left }),
+      h('span', null, '+ ' + (hiddenText(s) || 'hidden')),
+      s.needs ? h('span', { className: 'w' }, ' · ⚠ ' + s.needs + ' need you') : null,
+      s.running ? h('span', { className: 'r' }, ' · ● ' + s.running + ' running') : null,
+      !s.needs && !s.running && s.agents ? h('span', { className: 'd' }, ' · ✓ all done') : null)
   }
   function HarnessCard({ data }) {
     return h('div', { className: 'qh', role: 'group', 'aria-label': 'harness: configured and loaded rules, hooks, skills, MCP servers and agents' },
@@ -374,16 +542,33 @@ details.fold.sec[open]>summary{margin-bottom:6px}
   /** How far right of its parent's card a trunk runs, as the terminal draws it (lib/raster.ts): one trunk per parent. */
   const TRUNK_X = 22, ARROW = 7
   /**
-   * A tree edge drawn the way the terminal pane draws it: square corners, straight runs.
+   * A tree edge drawn the way the terminal pane draws it: straight runs, with softly rounded bends.
    * From a card's right side: out to the parent's trunk, along it, then right into the child (`├──▸`).
    * From a card's bottom (its uses): down the spine, then right into the use (`├▸`).
    * Every child of a parent shares the parent's trunk x, so siblings hang off one line.
    */
+  /** Corner radius of a tree edge's bends, clamped to half the shorter run so short hops stay clean. */
+  const CORNER = 8
+  /** An orthogonal polyline as an SVG path whose bends are rounded with quadratic curves. */
+  const roundedPath = pts => {
+    let d = 'M' + pts[0][0] + ',' + pts[0][1]
+    for (let i = 1; i < pts.length - 1; i++) {
+      const [px, py] = pts[i - 1], [cx, cy] = pts[i], [nx, ny] = pts[i + 1]
+      const l1 = Math.hypot(cx - px, cy - py), l2 = Math.hypot(nx - cx, ny - cy)
+      const r = Math.min(CORNER, l1 / 2, l2 / 2)
+      if (r < 0.5) { d += ' L' + cx + ',' + cy; continue }
+      const ax = cx + ((px - cx) / l1) * r, ay = cy + ((py - cy) / l1) * r
+      const bx = cx + ((nx - cx) / l2) * r, by = cy + ((ny - cy) / l2) * r
+      d += ' L' + ax + ',' + ay + ' Q' + cx + ',' + cy + ' ' + bx + ',' + by
+    }
+    const [lx, ly] = pts[pts.length - 1]
+    return d + ' L' + lx + ',' + ly
+  }
   const treePath = p => {
-    const tx = p.targetX - ARROW, ty = p.targetY
-    if (p.sourcePosition === 'bottom') return 'M' + p.sourceX + ',' + p.sourceY + ' V' + ty + ' H' + tx
+    const tx = p.targetX - ARROW, ty = p.targetY, s = [p.sourceX, p.sourceY]
+    if (p.sourcePosition === 'bottom') return roundedPath([s, [p.sourceX, ty], [tx, ty]])
     const x = Math.min(p.sourceX + TRUNK_X, tx)
-    return Math.abs(p.sourceY - ty) < 0.5 ? 'M' + p.sourceX + ',' + p.sourceY + ' H' + tx : 'M' + p.sourceX + ',' + p.sourceY + ' H' + x + ' V' + ty + ' H' + tx
+    return Math.abs(p.sourceY - ty) < 0.5 ? roundedPath([s, [tx, ty]]) : roundedPath([s, [x, p.sourceY], [x, ty], [tx, ty]])
   }
   function Flow(p) {
     const d = p.data || {}
@@ -392,28 +577,37 @@ details.fold.sec[open]>summary{margin-bottom:6px}
     const color = d.active ? d.color : 'var(--q-edge, var(--q-muted))'
     const head = d.dashed ? null : h('path', { d: 'M' + p.targetX + ',' + p.targetY + ' l' + -ARROW + ',' + -ARROW / 2 + ' v' + ARROW + ' z', style: { fill: color, opacity: d.faint && !d.active ? 0.6 : 1 } })
     return h(React.Fragment, null,
-      h(RF.BaseEdge, { path, style: { stroke: color, strokeWidth: d.active ? 2 : 1.2, strokeDasharray: d.dashed ? '5 4' : undefined, opacity: d.faint && !d.active ? 0.6 : 1, strokeLinejoin: 'miter', strokeLinecap: 'square' } }),
+      h(RF.BaseEdge, { path, style: { stroke: color, strokeWidth: d.active ? 2 : 1.2, strokeDasharray: d.dashed ? '5 4' : undefined, opacity: d.faint && !d.active ? 0.6 : 1, strokeLinejoin: 'round', strokeLinecap: 'round' } }),
       head,
       d.active ? h('circle', { r: 4.5, style: { fill: d.color } }, h('animateMotion', { dur: '0.9s', repeatCount: 'indefinite', path })) : null)
   }
-  const nodeTypes = { agent: Agent, use: Use, harness: HarnessCard }
+  const nodeTypes = { agent: Agent, use: Use, sum: Summary, grp: Group, harness: HarnessCard }
   const edgeTypes = { flow: Flow }
 
-  /** `keep`: the agent ids to draw (the Working filter), or null for all of them. */
-  function build(g, now, moved, keep) {
-    const pos = layout(g, now, keep)
+  /** `keep`: the agent ids to draw (the Working filter), or null for all of them. `folded`: the collapsed cards. */
+  function build(g, now, moved, keep, folded, onFold) {
+    const { pos, kids } = layout(g, now, keep, folded)
     const nodes = [], edges = []
     if (g.harness) nodes.push({ id: 'harness', type: 'harness', position: moved.get('harness') || pos.get('harness'), data: { harness: g.harness } })
     for (const id of g.order) {
       const a = g.agents[id]
       if (!a || !pos.has(id)) continue
-      nodes.push({ id, type: 'agent', position: moved.get(id) || pos.get(id), data: { a, now, waiting: a.status === 'idle' ? liveKids(g, id) : 0 } })
-      if (a.parentId && g.agents[a.parentId]) edges.push({ id: a.parentId + '>' + id, source: a.parentId, sourceHandle: 'r', target: id, type: 'flow', data: { active: a.status === 'running', color: kvar(a.kind) } })
+      const mayFold = canFold(a, kids.get(id))
+      const isFolded = mayFold && folded.has(id)
+      nodes.push({ id, type: 'agent', position: moved.get(id) || pos.get(id), data: { a, now, waiting: a.status === 'idle' ? liveKids(g, id) : 0, canFold: mayFold, folded: isFolded, onFold } })
+      if (a.parentId && g.agents[a.parentId] && pos.has(a.parentId)) edges.push({ id: a.parentId + '>' + id, source: a.parentId, sourceHandle: 'r', target: id, type: 'flow', data: { active: a.status === 'running', color: kvar(a.kind) } })
+      if (isFolded) {
+        const s = hiddenOf(g, id, kids)
+        nodes.push({ id: 'sum:' + id, type: 'sum', parentNode: id, draggable: false, position: pos.get('sum:' + id), data: { owner: id, label: a.label, s, color: s.needs ? 'var(--q-warn)' : s.running ? 'var(--q-accent)' : kvar(a.kind) } })
+        edges.push({ id: id + '>sum', source: id, sourceHandle: 'u', target: 'sum:' + id, type: 'flow', data: { active: s.running + s.needs > 0, color: s.needs ? 'var(--q-warn)' : 'var(--q-accent)', faint: true } })
+        continue
+      }
       // Each agent's own uses hang under its card, one edge each: two agents on Bash are two nodes.
-      for (const use of usesOf(a, now)) {
-        const nid = 'use:' + id + ':' + use.key
-        nodes.push({ id: nid, type: 'use', parentNode: id, draggable: false, position: pos.get(nid), data: { u: use } })
-        edges.push({ id: id + '>' + nid, source: id, sourceHandle: 'u', target: nid, type: 'flow', data: { active: use.hot, color: USE_VAR[use.kind], faint: true } })
+      for (const r of useRows(a, now).rows) {
+        if (!r.use) { nodes.push({ id: r.id, type: 'grp', parentNode: id, draggable: false, selectable: false, focusable: false, position: pos.get(r.id), data: { text: r.text } }); continue }
+        const use = r.use
+        nodes.push({ id: r.id, type: 'use', parentNode: id, draggable: false, position: pos.get(r.id), data: { u: use } })
+        edges.push({ id: id + '>' + r.id, source: id, sourceHandle: 'u', target: r.id, type: 'flow', data: { active: use.hot, color: USE_VAR[use.kind], faint: true } })
       }
     }
     for (const m of g.messages || []) {
@@ -422,6 +616,15 @@ details.fold.sec[open]>summary{margin-bottom:6px}
       if (!isTree) edges.push({ id: 'msg:' + m.from + '>' + m.to, source: m.from, sourceHandle: 'r', target: m.to, type: 'flow', data: { dashed: true, color: 'var(--q-k-team)' } })
     }
     return { nodes, edges }
+  }
+  /**
+   * "Collapse done": every card (but main) with something to hide whose own work and every agent under it
+   * is over. Running or waiting branches stay open.
+   */
+  function doneFolds(g) {
+    const kids = kidsMap(g, null)
+    const liveUnder = id => busy(g.agents[id]) || (kids.get(id) || []).some(liveUnder)
+    return g.order.filter(id => id !== 'main' && g.agents[id] && canFold(g.agents[id], kids.get(id)) && !liveUnder(id))
   }
 
   // ---- Detail sidebar: what happened inside the selected node, read on demand from GET /detail ----
@@ -570,39 +773,35 @@ details.fold.sec[open]>summary{margin-bottom:6px}
       h('button', { className: 'x', title: 'Close (Esc)', 'aria-label': 'Close', onClick: onClose }, '×'))
   }
   const KV = ({ rows }) => h('div', { className: 'kv' }, rows.filter(Boolean).flatMap(r => [h('span', { key: r[0] + 'k' }, r[0]), h('div', { key: r[0] + 'v' }, r[1])]))
-  /** Timeline lanes by agent id: the sidebar's fallback for agents the graph never saw (they ran before the viewer). */
-  const LaneCtx = React.createContext(new Map())
-  /** The agent as the graph knows it, else a stand-in built from its timeline lane, else null. */
-  const agentOf = (g, lanes, id) => g.agents[id] || laneAgent(lanes.get(id))
-  function laneAgent(l) {
-    if (!l) return null
-    const tools = {}
-    for (const c of l.calls) if (c.useKey) tools[c.useKey] = (tools[c.useKey] || 0) + 1
-    const ms = iso => (iso ? Date.parse(iso) || 0 : 0)
-    const running = l.calls.some(c => c.endedAt == null)
-    return { id: l.id, parentId: l.parentId, kind: l.kind, type: l.kind === 'main' ? 'main' : l.label, label: l.label, model: l.model || '', description: l.description || '',
-      status: running ? 'running' : 'ended', startedAt: ms(l.startedAt), endedAt: running ? null : ms(l.endedAt) || null, tokens: null, toolCalls: l.calls.length + (l.truncated || 0),
-      tools, toolAt: {}, currentTool: null, currentUse: null, fromLane: true }
-  }
   const AgentLink = ({ g, id, onSelect }) => {
-    const a = agentOf(g, React.useContext(LaneCtx), id)
+    const a = g.agents[id]
     if (!a) return h('span', null, id)
     return h('button', { className: 'lnk', style: { '--c': kvar(a.kind) }, onClick: e => { e.stopPropagation(); onSelect(id) } }, a.label)
   }
 
-  /** The agent an Agent call started: its own id, else the timeline lane it spawned, else the one agent with the same task. */
-  const spawnChild = (g, lanes, c) => {
+  /** The agent an Agent call started: its own id, else the one agent with the same task. */
+  const spawnChild = (g, c) => {
     if (c.agentId) return c.agentId
-    for (const l of lanes.values()) if (l.spawnCallId === c.id) return l.id
     const d = str((c.input || {}).description)
     const same = d ? g.order.filter(id => g.agents[id] && id !== 'main' && g.agents[id].description === d) : []
     return same.length === 1 ? same[0] : null
   }
   const ASYNC_RE = /^Async agent launched successfully/i
 
-  function Calls({ g, detail, open, toggle, onSelect, empty, focus }) {
-    const lanes = React.useContext(LaneCtx)
-    const calls = (detail && detail.calls) || []
+  /** Copies `text`; the button says for a moment whether that worked (the clipboard can be refused). */
+  function Copy({ text }) {
+    const [said, setSaid] = React.useState('')
+    const done = ok => { setSaid(ok ? 'copied' : 'copy failed'); setTimeout(() => setSaid(''), 1500) }
+    const go = e => {
+      e.stopPropagation()
+      try { navigator.clipboard.writeText(text).then(() => done(true), () => done(false)) } catch (err) { done(false) }
+    }
+    return h('button', { className: 'copy', title: 'Copy to the clipboard', onClick: go }, said || 'copy')
+  }
+
+  function Calls({ g, detail, open, toggle, onSelect, empty, focus, errorsOnly }) {
+    const all = (detail && detail.calls) || []
+    const calls = errorsOnly ? all.filter(c => c.isError) : all
     const box = React.useRef(null), done = React.useRef(null)
     // Scroll the focused call into view once per focus request, as soon as its row exists.
     React.useEffect(() => {
@@ -612,15 +811,15 @@ details.fold.sec[open]>summary{margin-bottom:6px}
       done.current = focus.n
       el.scrollIntoView({ block: 'nearest' })
     })
-    if (!calls.length) return h('div', { className: 'note' }, empty)
+    if (!calls.length) return h('div', { className: 'note' }, errorsOnly && all.length ? 'no errors among these calls' : empty)
     return h('div', { ref: box }, calls.map(c => {
       const lab = callLabel(c), isOpen = open.has(c.id), running = c.endedAt == null && c.output == null
-      const spawn = isSpawnTool(c), child = spawn ? spawnChild(g, lanes, c) : null, childA = child && agentOf(g, lanes, child)
+      const spawn = isSpawnTool(c), child = spawn ? spawnChild(g, c) : null, childA = child && g.agents[child]
       // An Agent call names its child; with no child known yet, the agent type or the task stands in.
       const stand = str((c.input || {}).subagent_type) || str((c.input || {}).description)
       const hint = spawn && !childA && stand ? '' : callHint(c)
       const go = e => { e.stopPropagation(); onSelect(child) }
-      return h('div', { key: c.id, className: 'call' + (focus && focus.id === c.id ? ' focus' : ''), 'data-call': c.id },
+      return h('div', { key: c.id, className: 'call' + (c.isError ? ' err' : '') + (focus && focus.id === c.id ? ' focus' : ''), 'data-call': c.id },
         h('div', { className: 'r', role: 'button', tabIndex: 0, 'aria-expanded': isOpen, onClick: () => toggle(c.id), onKeyDown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(c.id) } } },
           h('span', { className: 'tm' }, clock(c.startedAt)),
           h('span', { className: 'n', style: { color: USE_VAR[lab.kind] } },
@@ -630,12 +829,21 @@ details.fold.sec[open]>summary{margin-bottom:6px}
           h('span', { className: 'd' }, fmtDur(c.durationMs)),
           running ? h('span', { className: 'run', title: 'running' }, '…') : c.isError ? h('span', { className: 'bad', title: 'error' }, '✗') : h('span', { className: 'ok', title: 'ok' }, '✓')),
         isOpen ? h('div', { className: 'body' },
-          h('h4', null, 'input'), h(CallInput, { c }),
-          h('h4', null, 'output'), running ? h('div', { className: 'note' }, 'running…')
+          h('h4', null, 'input', h(Copy, { text: inputText(c) })), h(CallInput, { c }),
+          h('h4', null, 'output', !running && c.output ? h(Copy, { text: c.output }) : null), running ? h('div', { className: 'note' }, 'running…')
             : c.output == null || c.output === '' ? h('pre', { className: 'txt' }, '(no output)')
               : spawn && ASYNC_RE.test(c.output) ? h(Spawned, { child: childA, text: c.output })
               : h(Md, { text: c.output, className: c.isError ? 'bad' : '', md: !c.isError && (isSpawnTool(c) || looksMd(c.output)) })) : null)
     }))
+  }
+
+  /** The errors-only switch over a calls list; shown only when the fetched calls hold an error. */
+  function ErrBar({ calls, on, set }) {
+    const n = calls.filter(c => c.isError).length
+    if (!n) return null
+    return h('div', { className: 'cbar' },
+      h('span', { className: 'bad' }, plural(n, 'error')),
+      h('button', { className: 'btn', 'aria-pressed': on, onClick: () => set(!on) }, on ? 'show all calls' : 'errors only'))
   }
 
   /** An async spawn's launch boilerplate as one line; the raw text stays one click away. */
@@ -660,7 +868,7 @@ details.fold.sec[open]>summary{margin-bottom:6px}
   const CALLS_KEY = 'q-graph.calls'
   /**
    * The calls section as a fold like prompt and result: open by default, the choice kept per browser
-   * (it holds across selections and live refreshes). A timeline click on a call opens it again.
+   * (it holds across selections and live refreshes).
    */
   function CallsFold({ title, focus, children }) {
     const [shown, setShown] = React.useState(() => loadPref(CALLS_KEY, 'open') !== 'closed')
@@ -690,26 +898,63 @@ details.fold.sec[open]>summary{margin-bottom:6px}
       h(KV, { rows: [['skills', String(hz.skills)], ['agents', String(hz.agents)]] }))
   }
 
-  function AgentDetail({ g, a, now, st, open, toggle, onSelect, onClose, focus }) {
-    const lanes = React.useContext(LaneCtx)
+  const tile = (k, v, cls) => h('div', { key: k, className: cls || null }, h('span', null, k), h('b', { title: v }, v))
+  const usageSum = u => (u ? (u.input || 0) + (u.output || 0) + (u.cacheCreate || 0) : 0)
+
+  /** What an agent's requests read and wrote, from its transcript: input, output, cache writes and cache reads. */
+  function TokenBreak({ usage }) {
+    const parts = [['input', usage.input, 'var(--q-accent)'], ['output', usage.output, 'var(--q-k-run)'], ['cache write', usage.cacheCreate, 'var(--q-accent-line)'], ['cache read', usage.cacheRead, 'var(--q-line-2)']]
+    const total = parts.reduce((n, p) => n + (p[1] || 0), 0)
+    if (!total) return null
+    return h('div', { className: 'tokb' },
+      h('div', { className: 'tokbar', role: 'img', 'aria-label': 'Tokens: ' + parts.map(p => p[0] + ' ' + fmtTok(p[1] || 0)).join(', ') },
+        parts.map(p => h('i', { key: p[0], style: { width: (100 * (p[1] || 0)) / total + '%', background: p[2] } }))),
+      h('div', { className: 'tokl' }, parts.map(p => h('span', { key: p[0] }, h('i', { style: { background: p[2] } }), p[0] + ' ', h('b', null, fmtTok(p[1] || 0))))),
+      h('div', { className: 'note' }, 'Read from the transcript, cache reads included; the tokens tile leaves them out.'))
+  }
+
+  /** The calls the agent is running right now, with how long each has run. */
+  function NowRunning({ a, calls, now }) {
+    const open = (calls || []).filter(c => c.endedAt == null && c.output == null)
+    const rows = open.length
+      ? open.map(c => ({ key: c.id, lab: callLabel(c), hint: callHint(c), ran: c.startedAt ? fmtDur(Math.max(0, now - Date.parse(c.startedAt))) : '' }))
+      : (a.inFlight || []).map((c, i) => ({ key: i, lab: c.use ? useOf(c.use) : { kind: 'tool', label: c.tool }, hint: '', ran: '' }))
+    if (!rows.length) return null
+    return h('div', { className: 'now', role: 'status' },
+      h('b', null, needsYou(a) ? 'waiting for you' : 'now running'),
+      rows.map(r => h('div', { key: r.key, className: 'nowr' },
+        h('span', { style: { color: USE_VAR[r.lab.kind] } }, r.lab.label), h('small', null, r.hint), h('em', null, r.ran))))
+  }
+
+  function AgentDetail({ g, a, now, st, open, toggle, onSelect, onClose, focus, live }) {
     const uses = usesOf(a, now)
     const max = Math.max(1, ...uses.map(u => u.calls))
     const kids = childrenOf(g, a.id)
-    const waiting = a.fromLane ? 0 : liveKids(g, a.id)
-    const tile = (k, v) => h('div', { key: k }, h('span', null, k), h('b', { title: v }, v))
+    const waiting = liveKids(g, a.id)
+    const [errorsOnly, setErrorsOnly] = React.useState(false)
+    const d = st.data
+    const usage = d && d.agent && d.agent.usage
+    // A session read from disk has no hook tokens: the transcript's own usage stands in.
+    const tokens = a.tokens == null ? (usageSum(usage) ? fmtTok(usageSum(usage)) : '—') : !a.tokens && LIVE.has(a.status) ? '— pending' : fmtTok(a.tokens)
+    const file = d && d.agent && d.agent.file ? d.agent.file.split(/[\\/]/).pop() : null
     return h(React.Fragment, null,
       h(Head, { title: a.label, chip: a.kind, color: kvar(a.kind), status: statusOf(a, waiting), onClose }),
       h('div', { className: 'stats' },
         tile('time', since(a, now) || '—'),
-        tile('tokens', a.tokens == null ? '—' : !a.tokens && LIVE.has(a.status) ? '— pending' : fmtTok(a.tokens)),
+        tile('tokens', tokens),
         tile('calls', String(a.toolCalls || 0))),
+      live && d ? h(NowRunning, { a, calls: d.calls, now }) : null,
+      usage ? h(TokenBreak, { usage }) : null,
       h(KV, { rows: [
         ['type', a.type], ['model', shortModel(a.model) || '—'],
         a.runId && a.kind !== 'workflow' ? ['run', a.runId + (a.agentIndex ? ' · #' + a.agentIndex : '')] : a.kind === 'workflow' ? ['run', a.runId || a.id] : null,
-        a.parentId && agentOf(g, lanes, a.parentId) ? ['parent', h(AgentLink, { g, id: a.parentId, onSelect })] : null,
+        a.parentId && g.agents[a.parentId] ? ['parent', h(AgentLink, { g, id: a.parentId, onSelect })] : null,
+        d && d.agent && d.agent.startedAt ? ['started', clock(d.agent.startedAt)] : null,
+        d && d.agent && d.agent.endedAt && !live ? ['last seen', clock(d.agent.endedAt)] : null,
+        file ? ['transcript', h('span', { title: file }, file)] : null,
       ] }),
       a.description ? h('div', { className: 'task', style: { '--c': kvar(a.kind) } }, a.description) : null,
-      uses.length ? h(React.Fragment, null, h('h3', null, 'uses'),
+      uses.length ? h(React.Fragment, null, h('h3', null, 'uses · click one for its calls'),
         uses.map(u => h('button', { key: u.key, className: 'bar' + (u.hot ? ' on' : ''), style: { '--c': USE_VAR[u.kind] }, title: u.key, onClick: () => onSelect('use:' + a.id + ':' + u.key) },
           h('span', { className: 'l' }, (u.kind === 'tool' ? '' : u.kind + ' ') + u.label),
           h('span', { className: 't' }, h('i', { style: { width: Math.max(4, (u.calls / max) * 100) + '%' } })),
@@ -722,52 +967,74 @@ details.fold.sec[open]>summary{margin-bottom:6px}
             task ? h('small', null, task) : null)
         })) : null,
       h(Fetched, { st }, d => h(React.Fragment, null,
-        d.agent && d.agent.prompt ? h('details', { className: 'fold' }, h('summary', null, 'prompt'), h(Md, { text: d.agent.prompt })) : null,
-        d.agent && d.agent.result ? h('details', { className: 'fold' }, h('summary', null, 'result'), h(Md, { text: d.agent.result })) : null,
-        h(CallsFold, { focus, title: 'calls' + (d.agent && d.agent.toolCalls > (d.calls || []).length ? ' · latest ' + d.calls.length + ' of ' + d.agent.toolCalls : d.calls && d.calls.length ? ' · ' + d.calls.length : '') },
-          h(Calls, { g, detail: d, open, toggle, onSelect, focus, empty: d.error ? '' : 'no tool calls yet' })))))
+        d.agent && d.agent.prompt ? h('details', { className: 'fold', open: true }, h('summary', null, 'prompt'), h(Md, { text: d.agent.prompt })) : null,
+        d.agent && d.agent.result ? h('details', { className: 'fold', open: true }, h('summary', null, 'result'), h(Md, { text: d.agent.result })) : null,
+        h(CallsFold, { focus, title: 'tool calls' + (d.agent && d.agent.toolCalls > (d.calls || []).length ? ' · latest ' + d.calls.length + ' of ' + d.agent.toolCalls : d.calls && d.calls.length ? ' · ' + d.calls.length : '') },
+          h(ErrBar, { calls: d.calls || [], on: errorsOnly, set: setErrorsOnly }),
+          h(Calls, { g, detail: d, open, toggle, onSelect, focus, errorsOnly, empty: d.error ? '' : 'no tool calls yet' })))))
+  }
+
+  /**
+   * A use's numbers from the calls the server sent: errors, the median duration and one bar per call (oldest
+   * first, errors in red). The server sends the latest calls only, so a partial view says "of the latest N".
+   */
+  function UseStats({ u, calls }) {
+    const timed = calls.filter(c => c.durationMs != null)
+    const errs = calls.filter(c => c.isError).length
+    const sorted = timed.map(c => c.durationMs).sort((x, y) => x - y)
+    const p50 = sorted.length ? sorted[Math.floor((sorted.length - 1) / 2)] : null
+    const max = Math.max(1, ...sorted)
+    const partial = u.calls != null && u.calls > calls.length
+    const mark = partial ? ' *' : ''
+    return h(React.Fragment, null,
+      h('div', { className: 'stats' },
+        tile('calls', String(u.calls == null ? calls.length : u.calls)),
+        tile('errors' + mark, String(errs), errs ? 'bad' : ''),
+        tile('p50' + mark, p50 == null ? '—' : fmtDur(p50))),
+      timed.length > 1 ? h('div', { className: 'spark', role: 'img', 'aria-label': 'Duration of each call, oldest first' },
+        [...timed].reverse().map(c => h('i', { key: c.id, className: c.isError ? 'bad' : '', title: clock(c.startedAt) + ' · ' + fmtDur(c.durationMs), style: { height: Math.max(6, (100 * c.durationMs) / max) + '%' } }))) : null,
+      partial ? h('div', { className: 'note' }, '* of the latest ' + calls.length + ' calls') : null)
   }
 
   function UseDetail({ g, owner, u, st, open, toggle, onSelect, onClose, focus }) {
+    const [errorsOnly, setErrorsOnly] = React.useState(false)
     const head = h(Head, { title: u.label, chip: u.kind, color: USE_VAR[u.kind], onClose })
     const by = ['agent', h(AgentLink, { g, id: owner.id, onSelect })]
     if (u.kind === 'rule') return h(React.Fragment, null, head, h(KV, { rows: [['path', h('span', { title: u.key.slice('rule:'.length) }, shortPath(g.harness, u.key.slice('rule:'.length)))], ['loaded by', by[1]]] }))
     return h(React.Fragment, null, head,
-      h(KV, { rows: [by, ['calls', u.calls == null ? '—' : String(u.calls)], ['key', u.key]] }),
+      st.data ? h(UseStats, { u, calls: st.data.calls || [] }) : null,
+      h(KV, { rows: [by, ['key', u.key]] }),
       h(Fetched, { st }, d => h(React.Fragment, null,
-        h(CallsFold, { focus, title: 'calls' + (d.calls && d.calls.length ? ' · ' + d.calls.length : '') },
-          h(Calls, { g, detail: d, open, toggle, onSelect, focus, empty: d.error ? '' : 'no calls found' })))))
+        h(CallsFold, { focus, title: 'tool calls · newest first' + (d.calls && d.calls.length ? ' · ' + d.calls.length : '') },
+          h(ErrBar, { calls: d.calls || [], on: errorsOnly, set: setErrorsOnly }),
+          h(Calls, { g, detail: d, open, toggle, onSelect, focus, errorsOnly, empty: d.error ? '' : 'no calls found' })))))
   }
 
-  /** Resolves the selection against the live snapshot; renders nothing when the node is gone. */
-  function Sidebar({ snap, sel, now, onSelect, onClose, width, onResize, focus, pinned, togglePin }) {
-    const g = snap.graph
-    const lanes = React.useContext(LaneCtx)
+  /**
+   * Resolves the selection against the shown graph; renders nothing when the node is gone. `sid`: the session
+   * shown when it is not this viewer's own (its details come from that session's transcripts).
+   */
+  function Sidebar({ g, sid, snap, sel, now, onSelect, onClose, width, onResize, focus, pinned, togglePin }) {
     const [open, setOpen] = React.useState(() => new Set())
     const toggle = id => setOpen(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n })
-    // A block clicked in the timeline opens its call row.
-    React.useEffect(() => { if (focus) setOpen(s => (s.has(focus.id) ? s : new Set(s).add(focus.id))) }, [focus])
-    // The graph is the first source; a timeline lane stands in for an agent or use the graph never saw.
-    const isLive = a => LIVE.has(a.status) || (a.fromLane && a.status === 'running')
+    const pre = sid ? 'session=' + encodeURIComponent(sid) + '&' : ''
     let view = null, query = null, live = false
     if (sel === 'harness' && g.harness) view = { type: 'harness' }
     else if (sel && sel.startsWith('use:')) {
-      const p = parseUseId(sel), owner = p && agentOf(g, lanes, p.owner)
+      const p = parseUseId(sel), owner = p && g.agents[p.owner]
       if (owner) {
-        const lane = lanes.get(owner.id)
-        const counted = owner.tools && p.key in owner.tools ? owner.tools[p.key] : lane ? lane.calls.filter(c => c.useKey === p.key).length : null
-        const u = { key: p.key, ...useOf(p.key), calls: counted }
+        const u = { key: p.key, ...useOf(p.key), calls: owner.tools && p.key in owner.tools ? owner.tools[p.key] : null }
         view = { type: 'use', owner, u }
-        if (u.kind !== 'rule') { query = 'agent=' + encodeURIComponent(owner.id) + '&use=' + encodeURIComponent(p.key); live = isLive(owner) }
+        if (u.kind !== 'rule') { query = pre + 'agent=' + encodeURIComponent(owner.id) + '&use=' + encodeURIComponent(p.key); live = LIVE.has(owner.status) }
       }
     } else if (sel) {
-      const a = agentOf(g, lanes, sel)
+      const a = g.agents[sel]
       if (a) {
         view = { type: 'agent', a }
-        // A Workflow run has no transcript of its own: its card lists its agents.
+        // A Workflow run or phase has no transcript of its own: its card lists its agents.
         if (a.kind !== 'workflow') {
-          query = 'agent=' + encodeURIComponent(a.id)
-          live = isLive(a)
+          query = pre + 'agent=' + encodeURIComponent(a.id)
+          live = LIVE.has(a.status)
         }
       }
     }
@@ -776,7 +1043,7 @@ details.fold.sec[open]>summary{margin-bottom:6px}
     const common = { g, st, open, toggle, onSelect, onClose, focus }
     return h(SidePanel, { width, onResize, pinned, togglePin },
       view.type === 'harness' ? h(HarnessDetail, { hz: g.harness, onClose })
-        : view.type === 'agent' ? h(AgentDetail, { key: sel, a: view.a, now, ...common })
+        : view.type === 'agent' ? h(AgentDetail, { key: sel, a: view.a, now, live, ...common })
           : h(UseDetail, { key: sel, owner: view.owner, u: view.u, ...common }))
   }
 
@@ -823,407 +1090,161 @@ details.fold.sec[open]>summary{margin-bottom:6px}
       h(SideCtx.Provider, { value: { wide, toggleWide, pinned, togglePin } }, h('div', { className: 'scroll' }, children)))
   }
 
-  // ---- Timeline: every agent of the session as a lane over time, read from GET /timeline ----
-
-  const IDLE_MS = 60000, IDLE_PAD = 4000, BREAK_PX = 76, PAD_L = 14, PAD_R = 56, AXIS_H = 26
-  const ROW_H = 16, LANE_TOP = 10, LANE_BOT = 6, LANE_MIN = 40, BLOCK_MIN = 3, MAX_W = 8e6, MAX_PPS = 2000, MIN_PPS = 1e-4
-  const VIEW_KEY = 'q-graph.view', GAP_KEY = 'q-graph.tl.compress', PIN_KEY = 'q-graph.pin', WORK_KEY = 'q-graph.working'
+  const PIN_KEY = 'q-graph.pin', WORK_KEY = 'q-graph.working', NAV_KEY = 'q-graph.nav', GROUPS_KEY = 'q-graph.groups.v2'
   const loadPref = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v } catch (e) { return d } }
   const savePref = (k, v) => { try { localStorage.setItem(k, v) } catch (e) { /* private window: the choice resets */ } }
-  const msOf = iso => { const t = typeof iso === 'string' ? Date.parse(iso) : NaN; return isNaN(t) ? null : t }
-  const LANE_LIVE = new Set(['running', 'pending', 'waiting'])
-  /** Live: the graph says its agent runs (or waits), or its last call has not ended. */
-  const laneLive = (g, l) => {
-    const a = g && g.agents[l.id]
-    if (a && LANE_LIVE.has(a.status)) return true
-    const c = l.calls[l.calls.length - 1]
-    return !!c && c.e == null
-  }
-  const isSpawn = c => (c.tool === 'Agent' || c.tool === 'Task')
-  const fmtGap = ms => { const m = Math.round(ms / 60000); return m < 1 ? Math.round(ms / 1000) + 's' : m < 60 ? m + 'm' : Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0') }
-  const TICKS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 10800, 21600, 43200].map(s => s * 1000)
-  const hhmm = t => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })
 
-  /**
-   * Fetches `timeline?k=` while `active`: at once, then on snapshot updates and, while a lane is live, on a
-   * timer; never more often than every REFRESH_MS. Out-of-order answers are dropped by a sequence number.
-   */
-  const STALE_SERVER = 'This viewer was started before the timeline existed. Run /q-graph web stop, then /q-graph web (or press ↗ open in browser).'
-  function useTimeline(active, snap) {
+  function ViewSwitch({ working, setWorking, hidden }) {
+    const f = (on, label, title) => h('button', { 'aria-pressed': working === on, title, onClick: () => setWorking(on) }, label)
+    return h('span', { className: 'seg', role: 'group', 'aria-label': 'Agents shown' },
+      f(false, 'All', 'Show every agent'),
+      f(true, 'Working' + (working && hidden ? ' · ' + hidden + ' hidden' : ''), 'Show only agents still at work, and the agents above them'))
+  }
+
+  // ---- Sessions: every recent session on this machine (GET /sessions); another one's graph from GET /session ----
+
+  const SESSIONS_MS = 5000
+  const STALE_SERVER = 'This viewer was started by an older q-graph: run /q-graph web stop, then /q-graph web.'
+  /** The recent sessions, read again every SESSIONS_MS. */
+  function useSessions() {
     const [data, setData] = React.useState(null)
-    const seq = React.useRef(0), last = React.useRef(0), timer = React.useRef(null)
-    const go = () => {
-      clearTimeout(timer.current); timer.current = null
-      last.current = Date.now()
-      const my = ++seq.current
-      fetch('timeline?k=' + encodeURIComponent(token))
-        .then(r => (r.status === 404 ? { error: STALE_SERVER } : r.json().catch(() => ({ error: 'HTTP ' + r.status })).then(d => (r.ok ? d : { ...d, error: (d && d.error) || 'HTTP ' + r.status }))))
+    React.useEffect(() => {
+      let gone = false, timer = null
+      const go = () => fetch('sessions?k=' + encodeURIComponent(token))
+        .then(r => (r.status === 404 ? { error: STALE_SERVER } : r.json()))
         .catch(e => ({ error: String((e && e.message) || e) }))
-        .then(d => { if (my === seq.current) setData(d && typeof d === 'object' ? d : { error: 'bad answer' }) })
-    }
-    const soon = () => {
-      if (timer.current) return
-      const wait = REFRESH_MS - (Date.now() - last.current)
-      if (wait <= 0) go(); else timer.current = setTimeout(go, wait)
-    }
-    const goRef = React.useRef(soon)
-    goRef.current = soon
+        .then(d => { if (gone) return; setData(d && typeof d === 'object' ? d : { error: 'bad answer' }); timer = setTimeout(go, SESSIONS_MS) })
+      go()
+      return () => { gone = true; clearTimeout(timer) }
+    }, [])
+    return data
+  }
+  /** Session `sid`'s graph, built by the server from its transcripts: once, then every REFRESH_MS while it is active. */
+  function useOther(sid) {
+    const [st, setSt] = React.useState({ sid: null, data: null })
     React.useEffect(() => {
-      if (active) { go(); return }
-      clearTimeout(timer.current); timer.current = null; seq.current++
-    }, [active])
-    React.useEffect(() => { if (active && data) soon() }, [snap])
-    const model = React.useMemo(() => buildModel(data), [data])
-    const g = snap && snap.graph
-    const liveIds = model ? model.lanes.filter(l => laneLive(g, l)).map(l => l.id).join('\n') : ''
-    React.useEffect(() => {
-      if (!active || !liveIds) return
-      const id = setInterval(() => goRef.current(), 500)
-      return () => clearInterval(id)
-    }, [active, !!liveIds])
-    React.useEffect(() => () => clearTimeout(timer.current), [])
-    return { model, liveIds }
+      if (!sid) return
+      let gone = false, timer = null
+      const go = () => fetch('session?k=' + encodeURIComponent(token) + '&id=' + encodeURIComponent(sid))
+        .then(r => (r.status === 404 ? { error: STALE_SERVER } : r.json()))
+        .catch(e => ({ error: String((e && e.message) || e) }))
+        .then(d => { if (gone) return; setSt({ sid, data: d }); if (d && d.active) timer = setTimeout(go, REFRESH_MS) })
+      go()
+      return () => { gone = true; clearTimeout(timer) }
+    }, [sid])
+    return st.sid === sid ? st.data : null
   }
 
-  /** Times as numbers, calls packed into sub-rows, lanes stacked, and the merged spans of activity. */
-  function buildModel(data) {
-    if (!data) return null
-    const lanes = [], byId = new Map(), callById = new Map()
-    let y = 0
-    for (const raw of Array.isArray(data.lanes) ? data.lanes : []) {
-      if (!raw || typeof raw.id !== 'string') continue
-      const calls = (Array.isArray(raw.calls) ? raw.calls : [])
-        .map(c => ({ ...c, s: msOf(c.startedAt), e: msOf(c.endedAt) })).filter(c => c.s != null).sort((a, b) => a.s - b.s)
-      const prompts = (Array.isArray(raw.prompts) ? raw.prompts : []).map(p => ({ text: str(p.text), s: msOf(p.at) })).filter(p => p.s != null)
-      // Greedy packing in time: a call takes the first sub-row that is free when it starts; a running call keeps its row.
-      const ends = []
-      for (const c of calls) {
-        let r = ends.findIndex(e => e <= c.s)
-        if (r < 0) { r = ends.length; ends.push(0) }
-        ends[r] = c.e == null ? Infinity : Math.max(c.e, c.s + 1)
-        c.row = r
-        callById.set(c.id, c)
-      }
-      const rows = Math.max(1, ends.length)
-      const lane = { ...raw, calls, prompts, s: msOf(raw.startedAt), e: msOf(raw.endedAt), rows, y, h: Math.max(LANE_MIN, LANE_TOP + rows * ROW_H + LANE_BOT) }
-      if (lane.s == null && calls.length) lane.s = calls[0].s
-      y += lane.h
-      lanes.push(lane); byId.set(lane.id, lane)
-    }
-    // Activity: every call, prompt and lane start or end. A running call counts up to its lane's last record here;
-    // while live, the span up to now is added per frame.
-    const iv = []
-    for (const l of lanes) {
-      if (l.s != null) iv.push([l.s, l.s])
-      if (l.e != null) iv.push([l.e, l.e])
-      for (const c of l.calls) iv.push([c.s, c.e != null ? c.e : Math.max(c.s, l.e || c.s)])
-      for (const p of l.prompts) iv.push([p.s, p.s])
-    }
-    const spans = mergeSpans(iv)
-    return { error: typeof data.error === 'string' ? data.error : null, lanes, byId, callById, height: y, spans, serverNow: msOf(data.now),
-      calls: lanes.reduce((n, l) => n + l.calls.length, 0), truncated: lanes.reduce((n, l) => n + (l.truncated || 0), 0) }
+  /** A graph's state as the sessions list shows it: someone needs you, something runs, it waits, or it is idle. */
+  const graphState = g => {
+    const all = g ? g.order.map(id => g.agents[id]).filter(Boolean) : []
+    return all.some(needsYou) ? 'needs' : all.some(a => LIVE.has(a.status)) ? 'running' : all.some(a => a.status === 'waiting') ? 'waiting' : 'idle'
   }
-  /** Sorted, merged [start, end] spans; spans closer than IDLE_MS stay one. */
-  function mergeSpans(iv) {
-    iv.sort((a, b) => a[0] - b[0])
-    const out = []
-    for (const [a, b] of iv) {
-      const lastSpan = out[out.length - 1]
-      if (lastSpan && a - lastSpan[1] <= IDLE_MS) lastSpan[1] = Math.max(lastSpan[1], b)
-      else out.push([a, b])
-    }
+  const STATE_TEXT = { needs: 'needs you', running: 'running', waiting: 'waiting', idle: 'idle', active: 'active', ended: 'ended' }
+  const ago = (iso, now) => {
+    const t = Date.parse(iso || '')
+    if (!t) return ''
+    const s = Math.max(0, (now - t) / 1000)
+    return s < 60 ? 'now' : s < 3600 ? Math.floor(s / 60) + 'm' : s < 86400 ? Math.floor(s / 3600) + 'h' : Math.floor(s / 86400) + 'd'
+  }
+  const baseOf = p => (p || '').split(/[\\/]/).filter(Boolean).pop() || ''
+  const tildeOf = p => { const home = ((HOME_RE.exec(p || '') || [])[1]) || ''; return home && p.startsWith(home) ? '~' + p.slice(home.length) : p || '' }
+  const HUES = ['--q-k-main', '--q-k-sub', '--q-k-run', '--q-k-skill', '--q-k-mcp', '--q-k-team']
+  const hueOf = s => { let n = 0; for (const ch of s) n = (n * 31 + ch.charCodeAt(0)) >>> 0; return 'var(' + HUES[n % HUES.length] + ')' }
+  /** The graph's agents depth-first from main, each with its depth, for the outline under the shown session. */
+  const outlineOf = g => {
+    const kids = kidsMap(g, null), out = [], seen = new Set()
+    const walk = (id, depth) => { if (seen.has(id) || !g.agents[id]) return; seen.add(id); out.push({ a: g.agents[id], depth }); for (const k of kids.get(id) || []) walk(k, depth + 1) }
+    walk('main', 0)
     return out
   }
+  const OUTLINE_MAX = 80
 
   /**
-   * The time scale: segments of real time at `pps` pixels per second, and idle gaps squeezed into BREAK_PX
-   * each. X maps a time to an x in the lanes' area; T maps it back.
+   * The sessions sidebar: the sessions of the last days grouped by project folder, newest first; a box on
+   * top when an agent of this session needs you; under the shown session, its agents as an outline.
    */
-  function timeSegments(model, now, live, compress) {
-    let spans = model.spans
-    if (live) {
-      let from = now
-      for (const l of model.lanes) if (live.has(l.id)) for (const c of l.calls) if (c.e == null && c.s < from) from = c.s
-      spans = mergeSpans([...spans.map(s => s.slice()), [from, now]])
-    }
-    if (!spans.length) return [{ t0: now - 60000, t1: now, brk: false }]
-    const t0 = spans[0][0], t1 = Math.max(spans[spans.length - 1][1], t0 + 1000)
-    if (!compress) return [{ t0, t1, brk: false }]
-    const segs = []
-    let at = t0
-    for (let i = 1; i < spans.length; i++) {
-      const a = spans[i - 1][1] + IDLE_PAD, b = spans[i][0] - IDLE_PAD
-      if (b - a < IDLE_MS - 2 * IDLE_PAD) continue
-      segs.push({ t0: at, t1: a, brk: false }, { t0: a, t1: b, brk: true })
-      at = b
-    }
-    segs.push({ t0: at, t1, brk: false })
-    return segs
-  }
-  const realSec = segs => segs.reduce((n, s) => n + (s.brk ? 0 : (s.t1 - s.t0) / 1000), 0)
-  /** A break never draws wider than its real span would: compression only ever narrows. */
-  const segWidth = (sg, pps) => { const real = ((sg.t1 - sg.t0) / 1000) * pps; return sg.brk ? Math.min(BREAK_PX, real) : real }
-  /** The pps at which all segments fill `avail` pixels (widths grow with pps, so bisect). */
-  const fitPpsOf = (segs, avail, sec) => {
-    let lo = MIN_PPS, hi = clampPps(MAX_PPS, sec)
-    for (let i = 0; i < 50; i++) { const m = Math.sqrt(lo * hi); if (segs.reduce((n, sg) => n + segWidth(sg, m), 0) > avail) hi = m; else lo = m }
-    return lo
-  }
-  const clampPps = (p, sec) => Math.max(MIN_PPS, Math.min(p, MAX_PPS, MAX_W / Math.max(sec, 0.001)))
-  function makeScale(segs, pps) {
-    let x = PAD_L
-    const out = segs.map(sg => { const w = segWidth(sg, pps); const r = { ...sg, x0: x, w }; x += w; return r })
-    const end = x
-    const at = t => { let lo = 0, hi = out.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (out[m].t0 <= t) lo = m; else hi = m - 1 } return out[lo] }
-    const X = t => {
-      const sg = at(t)
-      if (t <= sg.t0) return sg.x0 - ((sg.t0 - t) / 1000) * pps
-      if (t >= sg.t1) return sg.x0 + sg.w + ((t - sg.t1) / 1000) * pps
-      return sg.brk ? sg.x0 + ((t - sg.t0) / (sg.t1 - sg.t0)) * sg.w : sg.x0 + ((t - sg.t0) / 1000) * pps
-    }
-    const T = px => {
-      let sg = out[0]
-      for (const s of out) if (s.x0 <= px) sg = s
-      if (sg.brk && px <= sg.x0 + sg.w) return sg.t0 + ((px - sg.x0) / sg.w) * (sg.t1 - sg.t0)
-      return sg.t0 + ((px - sg.x0) / pps) * 1000
-    }
-    return { segs: out, width: end + PAD_R, X, T, pps }
-  }
-
-  /** The hover card; it owns its state so moving the mouse re-renders only this. */
-  function Tip({ api }) {
-    const [tip, setTip] = React.useState(null)
-    api.current = setTip
-    if (!tip) return null
-    const left = Math.min(tip.x + 14, window.innerWidth - 300), top = tip.y + 16 > window.innerHeight - 90 ? tip.y - 80 : tip.y + 16
-    return h('div', { className: 'tl-tip', style: { left: Math.max(4, left), top } }, tip.lines.map((l, i) => h('div', { key: i, style: l.c ? { color: l.c } : null }, i === 0 ? h('b', null, l.t) : l.t)))
-  }
-
-  const callColor = (c, byId) => {
-    if (isSpawn(c)) { const child = c.agentId && byId.get(c.agentId); return kvar(child ? child.kind : 'subagent') }
-    return USE_VAR[c.useKey ? useOf(c.useKey).kind : 'tool']
-  }
-  const callTitle = (c, byId) => {
-    if (isSpawn(c)) { const child = c.agentId && byId.get(c.agentId); return c.tool + ' → ' + (child ? child.label : c.agentId || 'starting') }
-    const m = /^mcp__(.+?)__(.+)$/.exec(c.tool)
-    if (m) return m[1] + ' · ' + m[2]
-    return c.useKey && c.useKey.startsWith('skill:') ? 'skill ' + c.useKey.slice(6) : c.tool
-  }
-
-  function Timeline({ model, liveIds, now, sel, focus, onPick, onSelect }) {
-    const scroller = React.useRef(null), tipApi = React.useRef(() => {})
-    const [narrow, setNarrow] = React.useState(() => window.innerWidth < 760)
-    const [box, setBox] = React.useState({ left: 0, w: 800 })
-    const [auto, setAuto] = React.useState(true)
-    const [pps, setPps] = React.useState(1)
-    const [follow, setFollow] = React.useState(false)
-    const [compress, setCompress] = React.useState(() => loadPref(GAP_KEY, '1') === '1')
-    const LW = narrow ? 120 : 220
-    const live = React.useMemo(() => new Set(liveIds ? liveIds.split('\n') : []), [liveIds])
-    const isLive = live.size > 0
-    const t = isLive ? Math.max(now, model.serverNow || 0) : 0
-
-    const segs = React.useMemo(() => timeSegments(model, t, isLive ? live : null, compress), [model, t, live, compress])
-    const sec = realSec(segs)
-    const visW = Math.max(60, box.w - LW)
-    const fitPps = React.useMemo(() => fitPpsOf(segs, Math.max(40, visW - PAD_L - PAD_R), sec), [segs, visW, sec])
-    const scale = makeScale(segs, auto ? fitPps : clampPps(pps, sec))
-    const sc = React.useRef(scale)
-    sc.current = scale
-    const pending = React.useRef(null), expect = React.useRef(null)
-
-    const setScroll = x => { const el = scroller.current; if (!el) return; expect.current = Math.max(0, Math.round(x)); el.scrollLeft = x }
-    const zoom = (f, clientX) => {
-      const el = scroller.current
-      if (!el) return
-      const cur = sc.current, rect = el.getBoundingClientRect()
-      const px = clientX == null ? visW / 2 : Math.max(0, Math.min(visW, clientX - rect.left - LW))
-      pending.current = { t: cur.T(el.scrollLeft + px), px }
-      setAuto(false)
-      setPps(clampPps(cur.pps * f, sec))
-    }
-    const zoomRef = React.useRef(zoom)
-    zoomRef.current = zoom
-
-    // Keep the time under the cursor in place after a zoom, and `now` in view while following.
-    React.useLayoutEffect(() => {
-      const el = scroller.current
-      if (!el) return
-      if (pending.current) { const p = pending.current; pending.current = null; setScroll(scale.X(p.t) - p.px) }
-      else if (follow && isLive) {
-        const nx = scale.X(t)
-        if (nx < el.scrollLeft + 20 || nx > el.scrollLeft + visW - 30) setScroll(nx - visW + 70)
-      }
+  function Nav({ data, selfId, shownId, selfG, shownG, now, sel, onPick, onAgent, onHide }) {
+    const [q, setQ] = React.useState('')
+    const [filter, setFilter] = React.useState('all')
+    // Folder groups start collapsed; `folds` keeps only the groups the user opened or closed by hand ({ cwd: open }).
+    const [folds, setFolds] = React.useState(() => { try { const v = JSON.parse(loadPref(GROUPS_KEY, '{}')); return v && typeof v === 'object' && !Array.isArray(v) ? v : {} } catch (e) { return {} } })
+    const flip = (key, open) => setFolds(f => {
+      const { [key]: _, ...rest } = f
+      const n = { ...rest, [key]: !open }
+      const keys = Object.keys(n)
+      // Keep the newest 100 choices.
+      savePref(GROUPS_KEY, JSON.stringify(Object.fromEntries(keys.slice(-100).map(k => [k, n[k]]))))
+      return n
     })
-
-    React.useEffect(() => {
-      const el = scroller.current
-      if (!el) return
-      const ro = new ResizeObserver(() => setBox(b => (b.w === el.clientWidth ? b : { ...b, w: el.clientWidth })))
-      ro.observe(el)
-      setBox({ left: el.scrollLeft, w: el.clientWidth })
-      const mq = () => setNarrow(window.innerWidth < 760)
-      window.addEventListener('resize', mq)
-      // Native, non-passive: ctrl/cmd+wheel and trackpad pinch zoom here instead of zooming the page;
-      // a plain vertical wheel scrolls sideways when the lanes fit in height.
-      const wheel = e => {
-        if (e.ctrlKey || e.metaKey) { e.preventDefault(); zoomRef.current(Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.004)), e.clientX); return }
-        if (el.scrollHeight <= el.clientHeight + 1 && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); el.scrollLeft += e.deltaY * (e.deltaMode ? 32 : 1) }
-      }
-      let gs = 1
-      const gstart = e => { e.preventDefault(); gs = 1 }
-      const gchange = e => { e.preventDefault(); zoomRef.current(e.scale / gs, e.clientX); gs = e.scale }
-      el.addEventListener('wheel', wheel, { passive: false })
-      el.addEventListener('gesturestart', gstart)
-      el.addEventListener('gesturechange', gchange)
-      return () => { ro.disconnect(); window.removeEventListener('resize', mq); el.removeEventListener('wheel', wheel); el.removeEventListener('gesturestart', gstart); el.removeEventListener('gesturechange', gchange) }
-    }, [])
-
-    const raf = React.useRef(0)
-    const onScroll = () => {
-      const el = scroller.current
-      if (!el) return
-      const mine = expect.current != null && Math.abs(el.scrollLeft - expect.current) < 2
-      expect.current = null
-      // Scrolling away from `now` by hand ends following.
-      if (!mine && follow && isLive) { const nx = sc.current.X(t); if (nx < el.scrollLeft || nx > el.scrollLeft + visW) setFollow(false) }
-      tipApi.current(null)
-      if (raf.current) return
-      raf.current = requestAnimationFrame(() => { raf.current = 0; setBox(b => (b.left === el.scrollLeft ? b : { ...b, left: el.scrollLeft })) })
+    const list = (data && Array.isArray(data.sessions)) ? data.sessions : []
+    // A session's state: this one's from its live graph; the shown one's from its graph while active; else its activity.
+    const stateOf = s => (s.self ? graphState(selfG) : s.id === shownId && shownG && s.activity === 'active' ? graphState(shownG) : s.activity)
+    const isLive = s => s.self || s.activity !== 'ended'
+    const needle = q.trim().toLowerCase()
+    const shown = list.filter(s => (filter === 'all' || isLive(s)) && (!needle || [s.title, s.cwd, s.branch].some(v => (v || '').toLowerCase().includes(needle))))
+    const groups = []
+    const byKey = new Map()
+    for (const s of shown) {
+      const key = s.cwd || '?'
+      if (!byKey.has(key)) { const gr = { key, name: baseOf(s.cwd) || 'unknown folder', cwd: s.cwd, items: [] }; byKey.set(key, gr); groups.push(gr) }
+      byKey.get(key).items.push(s)
     }
-    React.useEffect(() => () => cancelAnimationFrame(raf.current), [])
-
-    const { X, width, segs: ss } = scale
-    const lo = box.left - 300, hi = box.left + visW + 300
-    const selUse = sel && sel.startsWith('use:') ? parseUseId(sel) : null
-    const laneOn = l => sel === l.id || (selUse && selUse.owner === l.id)
-    const endOf = (l, c) => (c.e != null ? c.e : live.has(l.id) ? t : Math.max(c.s, l.e || c.s))
-
-    // Axis ticks, only in view, on real-time segments; labels never crowd each other.
-    const ticks = []
-    const step = TICKS.find(s => (s / 1000) * scale.pps >= 84) || TICKS[TICKS.length - 1]
-    let lastLab = -Infinity
-    const fmtTick = tt => (step < 60000 ? clock(new Date(tt).toISOString()) : hhmm(tt))
-    ss.forEach((sg, si) => {
-      if (sg.brk || sg.x0 > hi || sg.x0 + sg.w < lo) return
-      // Right after a break the clock jumps: say where it resumes.
-      if (si > 0 && ss[si - 1].brk && sg.x0 - lastLab > 64 && sg.w > 64) {
-        lastLab = sg.x0
-        ticks.push(h('div', { key: 'r' + sg.t0, className: 'tl-tick', style: { left: sg.x0 } }, h('span', null, fmtTick(sg.t0))))
-      }
-      const off = new Date(sg.t0).getTimezoneOffset() * 60000
-      for (let tt = Math.ceil((sg.t0 - off) / step) * step + off; tt <= sg.t1; tt += step) {
-        const x = X(tt)
-        if (x < lo) continue
-        if (x > hi) break
-        // A label right before a break would run into the break's own label.
-        const lab = x - lastLab > 64 && (sg === ss[ss.length - 1] || x < sg.x0 + sg.w - 58)
-        if (lab) lastLab = x
-        ticks.push(h('div', { key: tt, className: 'tl-tick', style: { left: x } }, lab ? h('span', null, fmtTick(tt)) : null))
-      }
-    })
-
-    const rows = [], blocks = [], marks = [], links = []
-    model.lanes.forEach((l, li) => {
-      const on = laneOn(l)
-      const k = kvar(l.kind)
-      rows.push(h('div', { key: l.id, className: 'tl-row' + (on ? ' on' : ''), style: { top: l.y, height: l.h, '--k': k } },
-        l.s != null ? h('div', { className: 'tl-life', style: { top: 4, left: X(l.s), width: Math.max(2, X(live.has(l.id) ? t : l.e || l.s) - X(l.s)) } }) : null))
-      l.calls.forEach((c, ci) => {
-        const x0 = X(c.s), x1 = X(endOf(l, c))
-        if (x1 < lo || x0 > hi) return
-        const running = c.e == null && live.has(l.id)
-        const cls = 'tb' + (c.isError ? ' err' : '') + (running ? ' run' : '') + (focus && focus.id === c.id ? ' sel' : selUse && selUse.owner === l.id && selUse.key === c.useKey ? ' hit' : '')
-        blocks.push(h('div', { key: c.id || li + ':' + ci, className: cls, 'data-t': 'c:' + li + ':' + ci, style: { left: x0, width: Math.max(BLOCK_MIN, x1 - x0), top: l.y + LANE_TOP + c.row * ROW_H, '--c': callColor(c, model.byId) } }))
-      })
-      l.prompts.forEach((p, pi) => {
-        const x = X(p.s)
-        if (x < lo || x > hi) return
-        marks.push(h('div', { key: 'p' + li + ':' + pi, className: 'tl-prompt', 'data-t': 'p:' + li + ':' + pi, style: { left: x, top: l.y + 1 } }))
-      })
-      // Spawn link: from the parent's Agent call down to where the child lane starts.
-      const parent = l.parentId && model.byId.get(l.parentId), call = l.spawnCallId && model.callById.get(l.spawnCallId)
-      if (parent && call) {
-        const x1 = X(call.s) + 1.5, y1 = parent.y + LANE_TOP + call.row * ROW_H + 12, x2 = X(l.s != null ? l.s : call.s), y2 = l.y + 5.5, my = (y1 + y2) / 2
-        links.push(h('path', { key: l.id, d: 'M' + x1 + ' ' + y1 + ' C' + x1 + ' ' + my + ' ' + x2 + ' ' + my + ' ' + x2 + ' ' + y2, stroke: k, fill: 'none', strokeWidth: 1.3, opacity: 0.7 }),
-          h('circle', { key: l.id + 'o', cx: x2, cy: y2, r: 2.5, fill: k }))
-      }
-    })
-    const breaks = ss.filter(s => s.brk)
-
-    const onMove = e => {
-      const el = e.target.closest && e.target.closest('[data-t]')
-      if (!el) { tipApi.current(null); return }
-      const [kind, a, b] = el.getAttribute('data-t').split(':')
-      const l = model.lanes[+a]
-      if (!l) return
-      if (kind === 'p') { const p = l.prompts[+b]; tipApi.current({ x: e.clientX, y: e.clientY, lines: [{ t: 'prompt · ' + clock(new Date(p.s).toISOString()) }, { t: p.text }] }); return }
-      const c = l.calls[+b]
-      if (!c) return
-      const end = endOf(l, c), running = c.e == null && live.has(l.id)
-      const lines = [{ t: callTitle(c, model.byId), c: callColor(c, model.byId) }]
-      if (c.hint) lines.push({ t: c.hint })
-      lines.push({ t: clock(new Date(c.s).toISOString()) + ' · ' + (running ? 'running ' + fmtDur(end - c.s) : c.e == null ? 'no result' : fmtDur(end - c.s)) })
-      if (c.isError) lines.push({ t: '✗ error', c: 'var(--q-bad)' })
-      tipApi.current({ x: e.clientX, y: e.clientY, lines })
-    }
-    const onClick = e => {
-      const el = e.target.closest && e.target.closest('[data-t]')
-      if (!el) { onSelect(null); return }
-      const [kind, a, b] = el.getAttribute('data-t').split(':')
-      const l = model.lanes[+a]
-      if (kind === 'c' && l && l.calls[+b]) onPick(l, l.calls[+b])
-    }
-    const toggleCompress = () => setCompress(v => { savePref(GAP_KEY, v ? '0' : '1'); return !v })
-    const H = model.height, fullW = LW + width
-    const tb = (label, title, onClickB, pressed) => h('button', { title, 'aria-label': title, 'aria-pressed': pressed, onClick: onClickB }, label)
-
-    return h('div', { className: 'tl' },
-      h('div', { className: 'tl-bar' },
-        tb('−', 'Zoom out', () => zoom(1 / 1.6)), tb('+', 'Zoom in', () => zoom(1.6)), tb('Fit', 'Fit the whole session', () => { setAuto(true); setScroll(0) }, auto),
-        tb('Follow live', 'Keep now in view', () => setFollow(v => !v), follow),
-        tb('Compress idle', 'Squeeze spans over 60 s with no activity', toggleCompress, compress),
-        h('span', { className: 'info' }, model.lanes.length + ' agents (incl. main) · ' + model.calls + ' calls' + (model.truncated ? ' · ' + model.truncated + ' older not shown' : '') + (isLive ? ' · live' : ''))),
-      h('div', { className: 'tl-scroll', ref: scroller, onScroll, onMouseLeave: () => tipApi.current(null) },
-        h('div', { style: { width: fullW, minHeight: AXIS_H + H, position: 'relative' } },
-          h('div', { className: 'tl-axis', style: { width: fullW } },
-            h('div', { className: 'tl-corner', style: { width: LW } }, 'agents'),
-            h('div', { className: 'tl-ticks', style: { width } }, ticks,
-              breaks.map(s => { const txt = '⋯ ' + fmtGap(s.t1 - s.t0 + 2 * IDLE_PAD) + ' idle'; return h('div', { key: 'b' + s.t0, className: 'tl-brklab', title: txt, style: { left: s.x0, width: s.w } }, s.w >= 60 ? txt : '⋯') }))),
-          h('div', { className: 'tl-body', style: { width: fullW } },
-            h('div', { className: 'tl-labels', style: { width: LW } }, model.lanes.map(l => h('button', {
-              key: l.id, className: 'tl-lab' + (laneOn(l) ? ' on' : ''), title: l.label + (l.description ? ' — ' + l.description : ''),
-              style: { height: l.h, paddingLeft: 8 + Math.min(l.depth || 0, 8) * (narrow ? 8 : 14), '--k': kvar(l.kind) }, onClick: () => onSelect(l.id) },
-              h('b', null, (l.depth ? '└ ' : '') + l.label), h('small', null, (!sameAsLabel(l) && l.description) || shortModel(l.model) || l.kind)))),
-            h('div', { className: 'tl-canvas', style: { width, height: H }, onMouseMove: onMove, onClick },
-              rows,
-              breaks.map(s => h('div', { key: 'b' + s.t0, className: 'tl-brk', style: { left: s.x0, width: s.w } })),
-              h('svg', { className: 'tl-links', width, height: H }, links),
-              blocks, marks,
-              isLive ? h('div', { className: 'tl-now', style: { left: X(t) } }) : null)))),
-      h(Tip, { api: tipApi }))
+    const asking = selfG ? selfG.order.map(id => selfG.agents[id]).filter(a => a && needsYou(a)) : []
+    const liveCount = list.filter(s => s.self || s.activity === 'active').length
+    const outline = shownG ? outlineOf(shownG) : []
+    const chip = (v, label, n) => h('button', { className: 'nchip', 'aria-pressed': filter === v, onClick: () => setFilter(v) }, label, h('small', null, String(n)))
+    return h('nav', { className: 'nav', 'aria-label': 'Sessions' },
+      h('div', { className: 'nbrand' },
+        h('img', { src: 'icon.svg', alt: '' }), h('b', null, 'q-graph'),
+        h('span', { className: 'nlive', title: 'sessions written to in the last 90 seconds' }, liveCount + ' active'),
+        h('button', { className: 'x', 'aria-label': 'Hide sessions', title: 'Hide sessions', onClick: onHide }, '‹')),
+      h('div', { className: 'ntop' },
+        h('label', { className: 'sr', htmlFor: 'nq' }, 'Find a session'),
+        h('input', { id: 'nq', type: 'search', placeholder: 'Find a session, folder or branch…', value: q, onChange: e => setQ(e.target.value) }),
+        h('div', { className: 'nchips', role: 'group', 'aria-label': 'Sessions shown' },
+          chip('all', 'All', list.length), chip('live', 'Live', list.filter(isLive).length))),
+      h('div', { className: 'nlist' },
+        data && data.error ? h('div', { className: 'note' }, data.error) : null,
+        !data ? h('div', { className: 'note' }, 'loading sessions…') : null,
+        asking.length ? h('div', { className: 'nneeds', role: 'status' },
+          h('b', null, 'Needs you · ' + asking.length),
+          asking.map(a => h('button', { key: a.id, onClick: () => { onPick(selfId); onAgent(a.id) } }, h('i'), h('span', null, a.label), h('small', null, a.currentTool || 'asking')))) : null,
+        groups.map(gr => {
+          // Collapsed by default; the group holding the shown session opens, and every group opens while searching.
+          const open = needle ? true : gr.key in folds ? folds[gr.key] : gr.items.some(s => s.id === shownId)
+          return h('section', { key: gr.key, className: 'ngrp' },
+            h('button', { className: 'nghead', 'aria-expanded': open, title: tildeOf(gr.cwd), onClick: () => flip(gr.key, open) },
+              h('span', { className: 'nav-ic', style: { background: hueOf(gr.name) }, 'aria-hidden': true }, gr.name.slice(0, 1).toUpperCase()),
+              h('b', null, gr.name), h('small', null, gr.items[0].branch || ''), h('em', null, String(gr.items.length)), CHEVRON(open)),
+            open ? h('ul', { className: 'nses' }, gr.items.map(s => {
+              const state = stateOf(s), on = s.id === shownId
+              return h('li', { key: s.id, className: on ? 'on' : '' },
+                h('button', { className: 'nrow', 'aria-current': on ? 'true' : null, onClick: () => onPick(s.id), title: s.title },
+                  h('span', { className: 'sd ' + state, 'aria-hidden': true }),
+                  h('span', { className: 'nt' }, s.title),
+                  h('em', null, ago(s.updatedAt, now)),
+                  h('small', null, [s.self ? 'this session' : '', STATE_TEXT[state] || state, s.branch && s.branch !== gr.items[0].branch ? s.branch : ''].filter(Boolean).join(' · '))),
+                on && outline.length ? h('ul', { className: 'nout', 'aria-label': 'Agents of this session' },
+                  outline.slice(0, OUTLINE_MAX).map(({ a, depth }) => {
+                    const ss = statusOf(a, a.status === 'idle' ? liveKids(shownG, a.id) : 0)
+                    return h('li', { key: a.id },
+                      h('button', { className: sel === a.id ? 'on' : '', style: { paddingLeft: 6 + Math.min(depth, 6) * 12, '--c': kvar(a.kind) }, onClick: () => onAgent(a.id), title: a.label },
+                        h('i'), h('span', null, a.label), h('em', { style: { color: ss[1] } }, a.kind === 'workflow' ? a.progress || '' : ss[0].split(' · ')[0])))
+                  }),
+                  outline.length > OUTLINE_MAX ? h('li', { className: 'note' }, '+' + (outline.length - OUTLINE_MAX) + ' more in the graph') : null) : null)
+            })) : null)
+        }),
+        data && !data.error && !groups.length ? h('div', { className: 'note' }, needle ? 'no session matches' : 'no session in the last 7 days') : null),
+      h('div', { className: 'nfoot' }, 'last 7 days · ' + list.length + ' sessions · read from ~/.claude/projects'))
   }
 
-  function TimelineView({ model, ...rest }) {
-    if (!model) return h('div', { className: 'empty' }, 'Loading the timeline…')
-    if (model.error) return h('div', { className: 'empty' }, model.error)
-    if (!model.lanes.length) return h('div', { className: 'empty' }, 'No agent activity yet')
-    return h(Timeline, { model, ...rest })
-  }
-  const MemoTimeline = React.memo(TimelineView)
-
-  function ViewSwitch({ view, setView, working, setWorking, hidden }) {
-    const b = (v, label) => h('button', { 'aria-pressed': view === v, onClick: () => setView(v) }, label)
-    const f = (on, label, title) => h('button', { 'aria-pressed': working === on, title, onClick: () => setWorking(on) }, label)
-    return h(React.Fragment, null,
-      h('span', { className: 'seg', role: 'group', 'aria-label': 'View' }, b('graph', 'Graph'), b('timeline', 'Timeline')),
-      view === 'graph' ? h('span', { className: 'seg', role: 'group', 'aria-label': 'Agents shown', style: { marginLeft: 8 } },
-        f(false, 'All', 'Show every agent'),
-        f(true, 'Working' + (working && hidden ? ' · ' + hidden + ' hidden' : ''), 'Show only agents still at work, and the agents above them')) : null)
-  }
+  const LEGEND = [['--q-k-main', 'main'], ['--q-k-sub', 'subagent'], ['--q-k-team', 'teammate'], ['--q-k-run', 'workflow'], ['--q-k-tool', 'tool'], ['--q-k-skill', 'skill'], ['--q-k-mcp', 'mcp'], ['--q-k-rule', 'rule']]
+  const ancestorsOf = (g, id) => { const out = []; for (let a = g.agents[id], n = 0; a && a.parentId && n < 64; a = g.agents[a.parentId], n++) out.push(a.parentId); return out }
 
   function App() {
     const [snap, setSnap] = React.useState(null)
+    const [conn, setConn] = React.useState('connecting')
     const [now, setNow] = React.useState(Date.now())
     const [, setScheme] = React.useState(0)
     React.useEffect(() => {
@@ -1231,26 +1252,55 @@ details.fold.sec[open]>summary{margin-bottom:6px}
       mq.addEventListener('change', bump)
       return () => mq.removeEventListener('change', bump)
     }, [])
-    const [sel, setSelOnly] = React.useState(null)
-    // focusCall: the call a timeline click asked the sidebar to open; `n` makes a repeat click scroll again.
-    const [focus, setFocus] = React.useState(null)
-    const nonce = React.useRef(0)
-    const select = React.useCallback((id, callId) => { setSelOnly(id); setFocus(callId ? { id: callId, n: ++nonce.current } : null) }, [])
-    const setSel = React.useCallback(id => select(id, null), [select])
-    const [view, setViewOnly] = React.useState(() => (loadPref(VIEW_KEY, 'graph') === 'timeline' ? 'timeline' : 'graph'))
-    const setView = v => { setViewOnly(v); savePref(VIEW_KEY, v); framed.current = false; if (v !== 'graph') rf.current = null }
+    const sessions = useSessions()
+    const selfId = (snap && snap.session) || (sessions && sessions.self) || null
+    // The shown session: null for this viewer's own (live over SSE), else one read from its transcripts.
+    const [pick, setPick] = React.useState(null)
+    const sid = pick && pick !== selfId ? pick : null
+    const other = useOther(sid)
+    const g = sid ? (other && other.graph) || null : (snap && snap.graph) || null
+    const [sel, setSel] = React.useState(null)
+    // Folded cards, kept per session in this browser.
+    const foldKey = 'q-graph.fold.' + (sid || selfId || 'self')
+    const [folded, setFolded] = React.useState(() => new Set())
+    React.useEffect(() => { try { setFolded(new Set(JSON.parse(loadPref(foldKey, '[]')))) } catch (e) { setFolded(new Set()) } }, [foldKey])
+    const keepFolds = n => { savePref(foldKey, JSON.stringify([...n].slice(-500))); return n }
+    const onFold = React.useCallback(id => setFolded(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return keepFolds(n) }), [foldKey])
+    const foldDone = () => { if (g) setFolded(s => keepFolds(new Set([...s, ...doneFolds(g)]))) }
+    const unfoldAll = () => setFolded(keepFolds(new Set()))
+    // The sessions sidebar: open by default on a wide window (kept per browser), a drawer on a narrow one.
+    const isNarrow = () => window.innerWidth < 760
+    const [navOpen, setNavOpen] = React.useState(() => !isNarrow() && loadPref(NAV_KEY, '1') === '1')
+    const setNav = v => { setNavOpen(v); if (!isNarrow()) savePref(NAV_KEY, v ? '1' : '0') }
+    // Crossing into a narrow window turns the sidebar into a closed drawer; back on a wide one, the saved choice returns.
+    const [narrow, setNarrow] = React.useState(isNarrow)
+    React.useEffect(() => {
+      const on = () => setNarrow(n => {
+        const now = isNarrow()
+        if (now !== n) setNavOpen(now ? false : loadPref(NAV_KEY, '1') === '1')
+        return now
+      })
+      window.addEventListener('resize', on)
+      return () => window.removeEventListener('resize', on)
+    }, [])
+    const rf = React.useRef(null), canvas = React.useRef(null), framed = React.useRef(false)
+    const moved = React.useRef(new Map())
+    const [movedAny, setMovedAny] = React.useState(false)
+    const choose = id => {
+      if ((id === selfId ? null : id) !== sid) { setSel(null); framed.current = false; moved.current.clear(); setMovedAny(false) }
+      setPick(id === selfId ? null : id)
+      if (isNarrow()) setNavOpen(false)
+    }
+    // An agent picked in the outline: unfold the cards above it so it shows, then select it.
+    const showAgent = id => {
+      if (g) { const up = new Set(ancestorsOf(g, id)); setFolded(s => ([...s].some(x => up.has(x)) ? keepFolds(new Set([...s].filter(x => !up.has(x)))) : s)) }
+      setSel(id)
+    }
     // Working filter (remembered in this browser): hide agents that are done or idle. Re-frame on toggle, as the tree changes shape.
     const [working, setWorkingOnly] = React.useState(() => loadPref(WORK_KEY, '0') === '1')
     const setWorking = on => { setWorkingOnly(on); savePref(WORK_KEY, on ? '1' : '0'); framed.current = false }
-    const keep = React.useMemo(() => (snap && working ? workingIds(snap.graph) : null), [snap, working])
-    const hidden = keep ? snap.graph.order.filter(id => snap.graph.agents[id]).length - keep.size : 0
-    const tl = useTimeline(view === 'timeline', snap)
-    const lanes = tl.model ? tl.model.byId : EMPTY_LANES
-    const pick = React.useCallback((lane, c) => {
-      if (isSpawn(c) && c.agentId) select(c.agentId, null)
-      else if (c.useKey) select('use:' + lane.id + ':' + c.useKey, c.id)
-      else select(lane.id, c.id)
-    }, [select])
+    const keep = React.useMemo(() => (g && working ? workingIds(g) : null), [g, working])
+    const hidden = keep ? g.order.filter(id => g.agents[id]).length - keep.size : 0
     // Pinned (the default): with nothing selected the sidebar shows main instead of closing; kept per browser.
     const [pinned, setPinned] = React.useState(() => loadPref(PIN_KEY, '1') === '1')
     const togglePin = () => setPinned(p => { savePref(PIN_KEY, p ? '0' : '1'); return !p })
@@ -1259,24 +1309,20 @@ details.fold.sec[open]>summary{margin-bottom:6px}
     const close = () => { setSel(null); if (pinned) togglePin() }
     const [sideW, setSideW] = React.useState(loadW)
     const resize = (w, dragging) => { setSideW(w); if (!dragging) saveW(w) }
-    const moved = React.useRef(new Map())
-    const [movedAny, setMovedAny] = React.useState(false)
     const tidy = () => {
       moved.current.clear(); setMovedAny(false)
-      if (snap) { const { nodes: fresh } = build(snap.graph, now, moved.current, keep); const at = new Map(fresh.map(n => [n.id, n.position])); setNodes(prev => prev.map(n => (at.has(n.id) ? { ...n, position: at.get(n.id) } : n))) }
+      if (g) { const { nodes: fresh } = build(g, now, moved.current, keep, folded, onFold); const at = new Map(fresh.map(n => [n.id, n.position])); setNodes(prev => prev.map(n => (at.has(n.id) ? { ...n, position: at.get(n.id) } : n))) }
     }
-    const rf = React.useRef(null), canvas = React.useRef(null), framed = React.useRef(false)
     const [ready, setReady] = React.useState(0)
     const [nodes, setNodes, onNodesChange] = RF.useNodesState([])
     const [edges, setEdges] = RF.useEdgesState([])
 
     React.useEffect(() => {
-      const live = document.getElementById('live')
       const es = new EventSource('events?k=' + encodeURIComponent(token))
-      es.onopen = () => { live.textContent = '● live'; live.className = 'live' }
-      es.onerror = () => { live.textContent = '● reconnecting (is the session still open?)'; live.className = 'live off' }
+      es.onopen = () => setConn('live')
+      es.onerror = () => setConn('off')
       es.onmessage = ev => { try { setSnap(JSON.parse(ev.data)) } catch (e) { /* a torn write; the next one is whole */ } }
-      // The server says this page changed on disk: load the new one (the view, sidebar width and options are kept in localStorage).
+      // The server says this page changed on disk: load the new one (the sidebar width and options are kept in localStorage).
       es.addEventListener('reload', () => location.reload())
       const tick = setInterval(() => setNow(Date.now()), 300)
       const esc = e => { if (e.key === 'Escape') setSel(null) }
@@ -1285,8 +1331,8 @@ details.fold.sec[open]>summary{margin-bottom:6px}
     }, [])
 
     React.useEffect(() => {
-      if (!snap) return
-      const built = build(snap.graph, now, moved.current, keep)
+      if (!g) { setNodes([]); setEdges([]); return }
+      const built = build(g, now, moved.current, keep, folded, onFold)
       // Keep React Flow's own node objects (measured size, drag state) and refresh only their data;
       // a node the person has not moved follows the layout as agents come and go. `sel` drives selection.
       setNodes(prev => {
@@ -1299,18 +1345,13 @@ details.fold.sec[open]>summary{margin-bottom:6px}
         })
       })
       setEdges(built.edges)
-      // Every count includes main, so the header, the Timeline toolbar and the token total agree.
-      const g = snap.graph, all = g.order.map(id => g.agents[id]).filter(Boolean)
-      const count = s => all.filter(a => a.status === s).length
-      const noTok = all.filter(a => !a.tokens && LIVE.has(a.status)).length
-      document.getElementById('counts').innerHTML =
-        '<span title="including main"><b>' + all.length + '</b> agents (incl. main)</span><span><b>' + count('running') + '</b> running</span><span><b>' + all.filter(needsYou).length + '</b> need you</span><span title="' + (noTok ? noTok + ' running agent(s) have not reported tokens yet' : 'all agents, main included') + '"><b>' + fmtTok(all.reduce((n, a) => n + (a.tokens || 0), 0)) + (noTok ? '+' : '') + '</b> tok</span>'
-    }, [snap, now, shown, keep])
+    }, [g, now, shown, keep, folded, onFold])
 
     // First view of the graph: top-left of the tree at a readable zoom (fit-view alone shrinks a tall tree to
-    // 7px text). Fit the width, but never below FRAME_MIN or above 1; the rest is a pan away.
+    // 7px text). Fit the width, but never below FRAME_MIN or above 1; the rest is a pan away. The canvas
+    // toolbar sits over the first FRAME_TOP pixels.
     React.useEffect(() => {
-      if (view !== 'graph' || framed.current || !rf.current || !canvas.current || !nodes.length) return
+      if (framed.current || !rf.current || !canvas.current || !nodes.length) return
       const raf = requestAnimationFrame(() => {
         const inst = rf.current, el = canvas.current
         if (!inst || !el || framed.current) return
@@ -1318,15 +1359,15 @@ details.fold.sec[open]>summary{margin-bottom:6px}
         let x0 = Infinity, y0 = Infinity, x1 = -Infinity
         for (const n of nodes) if (!n.parentNode) { x0 = Math.min(x0, n.position.x); y0 = Math.min(y0, n.position.y); x1 = Math.max(x1, n.position.x + (n.width || NODE_W[n.type] || 220)) }
         const zoom = Math.max(FRAME_MIN, Math.min(1, (el.clientWidth - 2 * FRAME_PAD) / (x1 - x0)))
-        inst.setViewport({ x: FRAME_PAD - x0 * zoom, y: FRAME_PAD - y0 * zoom, zoom })
+        inst.setViewport({ x: FRAME_PAD - x0 * zoom, y: FRAME_TOP - y0 * zoom, zoom })
       })
       return () => cancelAnimationFrame(raf)
-    }, [ready, nodes.length, view])
+    }, [ready, nodes.length, sid])
 
     // When the selection changes (the sidebar may have just narrowed the canvas), pan to the node only
     // if it is out of view; otherwise leave the view alone.
     React.useEffect(() => {
-      if (!shown || view !== 'graph') return
+      if (!shown) return
       const raf = requestAnimationFrame(() => requestAnimationFrame(() => {
         const inst = rf.current, el = canvas.current, n = inst && inst.getNode(shown)
         if (!n || !el) return
@@ -1336,36 +1377,70 @@ details.fold.sec[open]>summary{margin-bottom:6px}
         inst.setCenter(p.x + w / 2, p.y + ht / 2, { zoom, duration: 250 })
       }))
       return () => cancelAnimationFrame(raf)
-    }, [shown, view])
+    }, [shown])
 
-    if (!snap) return h('div', { className: 'empty' }, 'Waiting for the session\'s first snapshot…')
-    return h(LaneCtx.Provider, { value: lanes }, h('div', { className: 'row' },
-      ReactDOM.createPortal(h(ViewSwitch, { view, setView, working, setWorking, hidden }), document.getElementById('views')),
-      view === 'timeline' ? h('div', { className: 'canvas' }, h(MemoTimeline, { model: tl.model, liveIds: tl.liveIds, now: tl.liveIds ? now : 0, sel: shown, focus, onPick: pick, onSelect: setSel })) :
+    const list = (sessions && sessions.sessions) || []
+    const cur = list.find(s => s.id === (sid || selfId)) || null
+    const all = g ? g.order.map(id => g.agents[id]).filter(Boolean) : []
+    const noTok = all.filter(a => !a.tokens && LIVE.has(a.status)).length
+    const tokSum = all.reduce((n, a) => n + (a.tokens || 0), 0)
+    // Every count includes main, so the header and the token total agree.
+    const counts = g ? h('span', { className: 'counts' },
+      h('span', { title: 'including main' }, h('b', null, String(all.length)), ' agents'),
+      h('span', null, h('b', null, String(all.filter(a => a.status === 'running').length)), ' running'),
+      h('span', null, h('b', null, String(all.filter(needsYou).length)), ' need you'),
+      g.fromDisk ? null : h('span', { title: noTok ? noTok + ' running agent(s) have not reported tokens yet' : 'all agents, main included' }, h('b', null, fmtTok(tokSum) + (noTok ? '+' : '')), ' tok')) : null
+    const badge = sid
+      ? h('span', { className: 'live' + (other && other.active ? '' : ' past'), title: 'Read from this session\'s transcripts on disk; q-graph did not record it live' }, other && other.active ? '● active · from transcripts' : '○ ended · from transcripts')
+      : h('span', { className: 'live' + (conn === 'off' ? ' off' : '') }, conn === 'live' ? '● live' : conn === 'off' ? '● reconnecting (is the session still open?)' : '● connecting')
+    const meta = cur ? [baseOf(cur.cwd), cur.branch, cur.self ? 'this session' : '', cur.startedAt ? 'started ' + ago(cur.startedAt, now) + ' ago' : ''].filter(Boolean).join(' · ') : ''
+    const header = h('header', null,
+      navOpen && !narrow ? null : h('button', { className: 'navbtn', 'aria-label': 'Show sessions', title: 'Show sessions', onClick: () => setNav(true) },
+        h('svg', { width: 16, height: 16, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, 'aria-hidden': true }, h('rect', { x: 2, y: 3, width: 12, height: 10, rx: 2 }), h('path', { d: 'M6 3v10' }))),
+      h('div', { className: 'stitle' }, h('b', { title: cur ? cur.title : '' }, cur ? cur.title : sid ? 'session' : 'this session'), meta ? h('small', { title: cur && tildeOf(cur.cwd) }, meta) : null),
+      badge,
+      g ? h(ViewSwitch, { working, setWorking, hidden }) : null,
+      counts)
+
+    let body
+    if (!g) body = h('div', { className: 'empty' }, sid ? (other && other.error ? other.error : 'Reading the session from its transcripts…') : 'Waiting for the session\'s first snapshot…')
+    else body = h('div', { className: 'row' },
       h('div', { className: 'canvas', ref: canvas },
+        h('div', { className: 'ovl' },
+          h('span', { className: 'legend', 'aria-label': 'Colours' }, LEGEND.map(([v, n]) => h('span', { key: n }, h('i', { style: { '--c': 'var(' + v + ')' } }), n))),
+          h('span', { className: 'tools' },
+            h('button', { className: 'btn', title: 'Collapse every branch whose agents are all done', onClick: foldDone }, 'Collapse done'),
+            h('button', { className: 'btn', title: 'Expand every collapsed card', disabled: !folded.size, onClick: unfoldAll }, 'Expand all'))),
         h(RF.ReactFlow, {
           nodes, edges, nodeTypes, edgeTypes, minZoom: 0.2, maxZoom: 2,
           onInit: inst => { rf.current = inst; setReady(n => n + 1) },
           onNodesChange: changes => {
-            for (const c of changes) if (c.type === 'position' && c.position && !c.id.startsWith('use:')) { moved.current.set(c.id, c.position); if (!movedAny) setMovedAny(true) }
+            for (const c of changes) if (c.type === 'position' && c.position && !c.id.startsWith('use:') && !c.id.startsWith('sum:') && !c.id.startsWith('grp:')) { moved.current.set(c.id, c.position); if (!movedAny) setMovedAny(true) }
             // Selection belongs to `sel`; React Flow's own select changes would fight it.
             onNodesChange(changes.filter(c => c.type !== 'select' && c.type !== 'remove'))
           },
           nodesDraggable: true, panOnDrag: true, zoomOnScroll: true, zoomOnPinch: true, selectNodesOnDrag: false,
           deleteKeyCode: null, selectionKeyCode: null, multiSelectionKeyCode: null,
-          onNodeClick: (_, n) => setSel(n.id),
+          // A summary pill unfolds its card; any other node is selected.
+          onNodeClick: (_, n) => (n.type === 'grp' ? null : n.type === 'sum' ? onFold(n.data.owner) : setSel(n.id)),
           onPaneClick: () => setSel(null),
           proOptions: { hideAttribution: true },
         },
           h(RF.Background, { gap: 22, size: 1.3, color: cssVar('--q-grid') }),
           h(RF.Controls, { showInteractive: false },
             // Tidy: drop every manual drag so all cards go back to the tree layout.
-            h(RF.ControlButton, { title: 'Tidy layout: put moved cards back in the tree', 'aria-label': 'Tidy layout', disabled: !movedAny, onClick: tidy }, '⟲')),
-          h(RF.MiniMap, { pannable: true, zoomable: true, nodeColor: n => cssVar(n.type === 'use' ? USE_TOKEN[n.data.u?.kind] : KIND[n.data.a?.kind]) || cssVar('--q-muted') }))),
-      shown ? h(Sidebar, { snap, sel: shown, now, focus, onSelect: setSel, onClose: close, width: sideW, onResize: resize, pinned, togglePin }) : null))
+            h(RF.ControlButton, { className: 'tidy', title: 'Reset layout: put moved cards back in the tree', 'aria-label': 'Reset layout', disabled: !movedAny, onClick: tidy },
+              h('svg', { viewBox: '0 0 16 16', strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true },
+                h('path', { d: 'M2.5 8a5.5 5.5 0 1 0 1.6-3.9' }), h('path', { d: 'M2.5 2.5v3h3' })))),
+          h(RF.MiniMap, { pannable: true, zoomable: true, nodeColor: n => n.type === 'grp' ? 'transparent' : cssVar(n.type === 'use' ? USE_TOKEN[n.data.u?.kind] : n.type === 'sum' ? '--q-muted' : KIND[n.data.a?.kind]) || cssVar('--q-muted') }))),
+      shown ? h(Sidebar, { g, sid, snap: sid ? other : snap, sel: shown, now, onSelect: setSel, onClose: close, width: sideW, onResize: resize, pinned, togglePin }) : null)
+
+    return h('div', { className: 'shell' },
+      navOpen ? h(Nav, { data: sessions, selfId, shownId: sid || selfId, selfG: snap && snap.graph, shownG: g, now, sel: shown, onPick: choose, onAgent: showAgent, onHide: () => setNav(false) }) : null,
+      navOpen && narrow ? h('div', { className: 'scrim', onClick: () => setNav(false), 'aria-hidden': true }) : null,
+      h('div', { className: 'main' }, header, h('div', { className: 'body' }, body)))
   }
-  const EMPTY_LANES = new Map()
-  const FRAME_MIN = 0.9, FRAME_PAD = 16, NODE_W = { agent: 268, use: 206, harness: 336 }
+  const FRAME_MIN = 0.9, FRAME_PAD = 16, FRAME_TOP = 56, NODE_W = { agent: 268, use: 206, sum: 240, harness: 336 }
 
   app.innerHTML = ''
   ReactDOM.createRoot(app).render(h(App))

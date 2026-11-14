@@ -4,7 +4,7 @@ import { appendFileSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, test } from 'node:test'
-import { OUTPUT_CAP, TranscriptIndex, buildTimeline, cap, hintOf, useKeyOf } from './transcript.mjs'
+import { OUTPUT_CAP, TranscriptIndex, buildTimeline, cap, graphFromTimeline, hintOf, sessionInfoOf, useKeyOf } from './transcript.mjs'
 
 const root = mkdtempSync(join(tmpdir(), 'q-graph-transcript-'))
 after(() => rmSync(root, { recursive: true, force: true }))
@@ -390,4 +390,34 @@ test('timeline: a Workflow run is a lane under the lane that called Workflow, it
   assert.equal(t.lanes[2].description, '1 agent')
   assert.equal(t.lanes[1].description, '2 agents · wf_a')
   assert.equal(t.lanes[1].description, '2 agents · wf_a')
+})
+
+test('session info: the latest ai-title wins, else a summary, else the first real prompt; folder, branch, start', () => {
+  const head = [
+    { type: 'mode', mode: 'normal' },
+    prompt('<command-name>/clear</command-name>', 0, { cwd: '/w/app', gitBranch: 'main' }),
+    prompt('Fix the login bug\nwith details', 1, { cwd: '/w/app', gitBranch: 'main' }),
+    { type: 'ai-title', aiTitle: 'Login bug' },
+  ].map(line).join('')
+  assert.deepEqual(sessionInfoOf(head), { title: 'Login bug', cwd: '/w/app', branch: 'main', startedAt: at(0) })
+  // The tail starts mid-line: that line is skipped; a later title and branch win.
+  const tail = 'cut line"}\n' + [{ type: 'ai-title', aiTitle: 'Login bug, fixed' }, prompt('more', 9, { gitBranch: 'fix/login' })].map(line).join('')
+  assert.deepEqual(sessionInfoOf(head, tail), { title: 'Login bug, fixed', cwd: '/w/app', branch: 'fix/login', startedAt: at(0) })
+  assert.equal(sessionInfoOf(line(prompt('Only a prompt', 2, { cwd: '/w' }))).title, 'Only a prompt')
+  assert.equal(sessionInfoOf(line({ type: 'mode' })), null)
+})
+
+test('graph from lanes: the snapshot shape; an open call runs only while the transcript is active', () => {
+  const main = ix([prompt('go', 0), use('spawnA', 'Agent', { description: 'Do A' }, 1), result('spawnA', 'ok', 2, { tur: { agentId: 'A' } }), use('sk', 'Skill', { skill: 'commit' }, 3)])
+  const A = sub('A', [prompt('a', 2), use('b1', 'Bash', { command: 'ls' }, 3), result('b1', 'x', 4), use('ask', 'AskUserQuestion', { questions: [] }, 5)], { agentType: 'Explore', toolUseId: 'spawnA' })
+  const t = buildTimeline({ main, subagents: [A] })
+  const live = graphFromTimeline(t, { active: true })
+  assert.deepEqual(live.order, ['main', 'A'])
+  assert.equal(live.fromDisk, true)
+  assert.deepEqual(live.agents.main.tools, { 'skill:commit': 1 }, 'an Agent call is the child card, not a use')
+  const a = live.agents.A
+  assert.deepEqual([a.parentId, a.kind, a.status, a.currentTool, a.tokens, a.toolCalls], ['main', 'subagent', 'running', 'AskUserQuestion', null, 2])
+  assert.deepEqual(a.inFlight, [{ callId: 'ask', tool: 'AskUserQuestion', use: 'AskUserQuestion' }])
+  const past = graphFromTimeline(t, { active: false })
+  assert.deepEqual([past.agents.A.status, past.agents.A.inFlight, past.agents.main.status], ['completed', [], 'idle'])
 })
