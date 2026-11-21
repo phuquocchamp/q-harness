@@ -13,3 +13,13 @@
   - With the `big plan`, `loop`, `goal` suggest to 
 3. ~~Visualize subagents and agent teams~~: q-graph 0.1 (roster band, needs-you alert, graph pane); roadmap in [q-graph](plugins/q-graph/README.md)
 4. ~~E2E evidence gate~~: q-pilot 0.1 (flows replayed at turn end with a turn.complete fallback, Jev records and heals, code `verify` decides); it replaced q-e2e 0.1 (Playwright specs, Jev triage, Haiku healer). Follow-ups in [q-pilot TODOS](plugins/q-pilot/TODOS.md)
+
+## Harness backlog (from the skills, marketplace and pstack research, 2026-11-22)
+
+Done on `feature/q-engine-evals-benchmark`: per-plugin CHANGELOGs, version/lint/bump checks in CI and pre-push, release script and skills, swe-docs, interrogate, pstack rules in the swe-* agents, q-explain, evals and `eval-summary.mjs`.
+
+- Run `output-commit-discipline` (tag `needs-git`) on Linux: a `workflow_dispatch` job with an API key secret and `--max-cost-usd`.
+- Harder output evals that the no-plugin arm fails (current ones are at ceiling or inside the noise), and one that goes through an agent so the swe-core preload is exercised.
+- Back-tag current releases (`git tag <name>--vX.Y.Z <sha>`) so changelog compare links work, or start tagging from the next release.
+- P2 from pstack: `recall` / `reflect` (reuse q-graph's transcript parsing), `decision-log`, a per-role model rule for q-engine (`model` + `effort` per Agent call).
+- Decide `typescript-best-practices` for the TypeScript mods.
