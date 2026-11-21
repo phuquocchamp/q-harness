@@ -1,7 +1,7 @@
 ---
 description: "swe-docs fires when a code change leaves docs stale"
 tags: [trigger]
-max_turns: 4
+max_turns: 8
 allowed_tools: [Skill, Read, Glob, Grep]
 ---
 

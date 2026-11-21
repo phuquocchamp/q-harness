@@ -54,7 +54,7 @@ node scripts/eval-summary.mjs trigger.json output.json --markdown
 
 The `Indicators` column shows how often the skill actually loaded in the with-arm. A with-arm score with 0 loads measures the base model, not the skill.
 
-## Results, 2026-11-22 (q-engine 0.3.0, sonnet, judge sonnet, 5 runs per case and arm)
+## Results, round 1, 2026-11-22 (q-engine 0.3.0 before the agent changes, sonnet, judge sonnet, 5 runs per case and arm)
 
 | Case | Result |
 |------|--------|
@@ -67,3 +67,13 @@ The `Indicators` column shows how often the skill actually loaded in the with-ar
 | `output-commit-discipline` | Not run (needs git, see above), so its graders are unvalidated. Known risk: `two-commits` counts Bash calls, so two commits chained in one call fail |
 
 `swe-core` loads when the prompt asks for code in the chat, but not when the task is "fix this file". Agents that need it should preload it with `skills: q-engine:swe-core` (as `swe-engineer` does) rather than rely on the description. Trigger rates were measured with only q-engine loaded; in a real session with many competing skills they can be lower. The before and after runs were sequential, not alternating; the 0/10 vs 9/10 gap is far beyond drift. Total cost of all runs, smoke tests included: $4.84.
+
+## Results, round 2, 2026-11-22 (q-engine 0.3.0 final, q-explain 0.1.0)
+
+| Suite | Result |
+|-------|--------|
+| q-engine trigger, sonnet (10 cases × 5) | 50/50. `swe-core` 10/10, `swe-docs` 5/5 (4 runs hit the 4-turn cap after loading; the cap is now 8), the 4 near-misses 20/20 |
+| q-engine output, haiku (2 cases × 5 × 2 arms) | `output-surgical-fix` non-discriminating again (1.0 in both arms). `output-states-assumptions`: with plugin 1.0 in 5/5 runs, without 1.0 in 4/5 (one 0.33); ranges overlap, so no measurable difference. `swe-core` loaded 0/10 |
+| q-explain trigger, sonnet (7 cases × 5) | 35/35: each of the 4 skills fired 5/5, the 3 sibling near-misses stayed out 15/15 |
+
+Limits: the q-explain cases and descriptions were written by the same author, and two trigger phrases were added to match the cases, so 35/35 is an upper bound. Trigger rates were measured with only one plugin loaded. Round 2 cost $4.58 (total for both rounds: $9.42).
