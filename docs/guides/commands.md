@@ -39,6 +39,9 @@ Guides with more context:
 |---------|--------------|
 | `claude plugin test ./plugins/q-panel` | Runs every `*.test.ts(x)` under the mod folder. Exits 1 when a test fails. |
 | `for d in plugins/*/; do [ -d "$d/tests" ] && { claude plugin test "$d" \|\| exit 1; }; done` | Runs the tests of every plugin that has a `tests/` folder. |
+| `claude plugin eval plugins/q-engine --tag trigger --ablation none --runs 5 --trust-plugin --json trigger.json` | Runs the trigger evals: does each skill load when it should, and stay out on near-misses. Costs model tokens; not in CI. |
+| `claude plugin eval plugins/q-engine --case 'output-s*' --runs 5 --trust-plugin --scaffold --allow-tools Edit --json output.json` | Runs the output evals with and without the plugin and reports the delta. |
+| `node scripts/eval-summary.mjs trigger.json output.json --markdown` | Median, range and verdict per case; flags graders that never fail. See [Evals and benchmarking](evals.md). |
 
 ## Marketplace
 

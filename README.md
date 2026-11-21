@@ -23,7 +23,7 @@ This repository is a Claude Code plugin **marketplace** named `q-harness`. Each 
 | <img src="docs/images/icons/q-pilot.svg" width="32" alt=""> | [`q-pilot`](plugins/q-pilot/README.md) | 0.11.0 | mod, skill | Runs browser tasks from a prompt like jev-ultrafast: `/q-pilot task "<what to do>"`, Claude writes the task, Jev picks every step, Playwright executes it, and the q-pilot Dashboard in your own browser shows each decision live, lets you pause or take control, and keeps the history of past runs. When Jev is stuck (a loop, a picker, a CAPTCHA, a DONE nothing checks) a helper model (Haiku by default) answers first, then your session through `pilot_help`, with the browser still open. Settings: `/q-pilot config`. Tests UI features too: `/q-pilot test "<what to check>"` or Claude itself writes a spec with checks, Jev drives, and code grades the checks. Passing tests can be saved as flows that the stop gate replays with no model. Replaces q-e2e. |
 | <img src="docs/images/icons/q-graph.svg" width="32" alt=""> | [`q-graph`](plugins/q-graph/README.md) | 0.2.1 | mod | Shows the subagents, teammates and Workflow runs of a session as a live graph: a `q-graph` button above the prompt, an alert when one waits for you, and a pane with the agent tree, what each agent used (tools, skills, MCP servers, rules) and the session's harness, plus a live browser view with collapsible cards and a sidebar of every recent session on the machine, where clicking a node shows its prompt, result, token breakdown and every tool call with input and output. |
 | <img src="docs/images/icons/q-advisor.svg" width="32" alt=""> | [`q-advisor`](plugins/q-advisor/README.md) | 0.1.0 | mod | Context advice at turn boundaries: focuses Claude Code's own autocompact on the plan, decisions and changed files, and suggests compacting, clearing for a new task or switching model. Jev (Haiku fallback) makes the judgement calls; it starts in shadow mode. |
-| <img src="docs/images/icons/q-engine.svg" width="32" alt=""> | [`q-engine`](plugins/q-engine/README.md) | 0.2.0 | agents, skills | A software engineering team as subagents (`swe-product-manager`, `swe-product-owner`, `swe-architect`, `swe-database`, `swe-engineer`, `swe-debugger`, `swe-reviewer`, `swe-verifier`) that hand work to each other through files, with the `/q-engine:feature` and `/q-engine:reproduce-bug` workflows and the `swe-core`, `swe-commit` and `playwright-cli` skills. |
+| <img src="docs/images/icons/q-engine.svg" width="32" alt=""> | [`q-engine`](plugins/q-engine/README.md) | 0.3.0 | agents, skills, evals | A software engineering team as subagents (`swe-product-manager`, `swe-product-owner`, `swe-architect`, `swe-database`, `swe-engineer`, `swe-debugger`, `swe-reviewer`, `swe-verifier`) that hand work to each other through files, with the `/q-engine:feature` and `/q-engine:reproduce-bug` workflows, the `swe-core`, `swe-commit`, `benchmark-checklist` and `playwright-cli` skills, and a `claude plugin eval` suite. |
 
 ## Use case 1: Install from GitHub (users)
 
@@ -148,6 +148,7 @@ Users pick it up with `claude plugin marketplace update q-harness` and `claude p
 ├── .github/workflows/ci.yml      # validate, plugin test for every mod, viewer and runner tests, shared UI drift check
 ├── shared/ui/q-theme.css         # Design tokens (source of truth); plugins ship generated copies
 ├── scripts/sync-ui.mjs           # Copies the tokens and icons into each plugin (--check fails on drift)
+├── scripts/eval-summary.mjs      # Benchmark verdicts for claude plugin eval results (median, range, never-failing graders)
 ├── plugins/                      # One folder per plugin; only these folders are shipped
 │   ├── q-panel/                  # Plugin with a mod
 │   │   ├── .claude-plugin/plugin.json
@@ -161,7 +162,7 @@ Users pick it up with `claude plugin marketplace update q-harness` and `claude p
 │   │   └── README.md
 │   ├── q-graph/                  # Plugin with a mod, laid out like q-panel
 │   ├── q-pilot/                  # Mod + skills/ + runner/ (Node CLI: task, explore, replay, Jev record/heal, verify) + examples/demo-app/
-│   ├── q-engine/                 # agents/ + skills/ only, no mod; LICENSE + NOTICE for adapted skills
+│   ├── q-engine/                 # agents/ + skills/ + evals/, no mod; LICENSE + NOTICE for adapted skills
 │   └── q-advisor/                # Mod only (hooks/register.tsx + hooks/lib/)
 ├── docs/
 │   ├── guides/                   # How-to guides (see Docs below)
@@ -186,6 +187,7 @@ Plugins that serve a UI (the q-graph viewer, the q-pilot inspector) share one to
 | [Marketplace and release](docs/guides/marketplace.md) | Installing from the local folder or GitHub, publishing, versioning and tagging |
 | [Command cheat sheet](docs/guides/commands.md) | Every command, grouped: create, run, check, test, marketplace, install, release |
 | [Design system](docs/guides/design-system.md) | The shared `--q-*` tokens, colour rules, the sync script, terminal theme keys |
+| [Evals and benchmarking](docs/guides/evals.md) | `claude plugin eval` suites (trigger vs output), grader rules, `scripts/eval-summary.mjs` verdicts, latest q-engine results |
 | [Claude Code tools](docs/guides/claude-code-tools.md) | Built-in and MCP tools, skills, when to use each, rules of tool use, permissions |
 
 ## License

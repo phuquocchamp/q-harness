@@ -1,6 +1,6 @@
 ---
 name: swe-core
-description: Behavioral guidelines to reduce common LLM coding mistakes. Use when writing, reviewing, or refactoring code to avoid overcomplication, make surgical changes, surface assumptions, and define verifiable success criteria.
+description: "Load before you write, change, fix, refactor or review code, even a small function. Use whenever the user asks to implement a function or feature, fix a bug, refactor or clean up code, or review a diff. Keeps the change minimal and surgical, states assumptions instead of guessing, and defines a check that proves it works. Do NOT use for questions that need no code, such as explaining a concept or comparing tools."
 ---
 
 <!-- Adapted from the "Karpathy guidelines" by forrestchang (github.com/forrestchang/andrej-karpathy-skills), MIT License. -->
