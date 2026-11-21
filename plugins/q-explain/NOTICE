@@ -1,0 +1,16 @@
+q-explain
+Copyright (c) 2026 phuquocchamp. Licensed under the MIT License (see LICENSE).
+
+Third-party references:
+
+skills/ste-writing/
+  Writes text to the rules of ASD-STE100 Simplified Technical English.
+  ASD-STE100 is a specification and a trademark of ASD (AeroSpace and Defence
+  Industries Association of Europe), https://www.asd-ste100.org
+  This plugin summarizes the rules in its own words with its own examples. It
+  does not redistribute the specification or its dictionary. Get the official
+  specification free from asd-ste100.org.
+
+skills/explain-video/
+  Generated videos use Manim Community (MIT), ffmpeg, and a text-to-speech
+  engine that the user installs or configures. None of them is bundled.

@@ -1,0 +1,10 @@
+{
+  "name": "q-explain",
+  "version": "0.1.0",
+  "author": { "name": "phuquocchamp" },
+  "description": "Explain things in the form that fits: plain controlled English (ASD-STE100 rules), a diagram, an interactive HTML page, or a narrated animation video. Four skills that route to each other, with conditional tools and local fallbacks.",
+  "homepage": "https://github.com/phuquocchamp/q-harness/tree/main/plugins/q-explain",
+  "repository": "https://github.com/phuquocchamp/q-harness",
+  "license": "MIT",
+  "keywords": ["explain", "simplified-technical-english", "ste", "diagram", "mermaid", "interactive-html", "explainer-video", "manim"]
+}

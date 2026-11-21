@@ -24,6 +24,7 @@ This repository is a Claude Code plugin **marketplace** named `q-harness`. Each 
 | <img src="docs/images/icons/q-graph.svg" width="32" alt=""> | [`q-graph`](plugins/q-graph/README.md) | 0.2.1 | mod | Shows the subagents, teammates and Workflow runs of a session as a live graph: a `q-graph` button above the prompt, an alert when one waits for you, and a pane with the agent tree, what each agent used (tools, skills, MCP servers, rules) and the session's harness, plus a live browser view with collapsible cards and a sidebar of every recent session on the machine, where clicking a node shows its prompt, result, token breakdown and every tool call with input and output. |
 | <img src="docs/images/icons/q-advisor.svg" width="32" alt=""> | [`q-advisor`](plugins/q-advisor/README.md) | 0.1.0 | mod | Context advice at turn boundaries: focuses Claude Code's own autocompact on the plan, decisions and changed files, and suggests compacting, clearing for a new task or switching model. Jev (Haiku fallback) makes the judgement calls; it starts in shadow mode. |
 | <img src="docs/images/icons/q-engine.svg" width="32" alt=""> | [`q-engine`](plugins/q-engine/README.md) | 0.3.0 | agents, skills, evals | A software engineering team as subagents (`swe-product-manager`, `swe-product-owner`, `swe-architect`, `swe-database`, `swe-engineer`, `swe-debugger`, `swe-reviewer`, `swe-verifier`) that hand work to each other through files, with the `/q-engine:feature`, `/q-engine:reproduce-bug` and `/q-engine:interrogate` workflows, the `swe-core`, `swe-docs`, `swe-commit`, `benchmark-checklist` and `playwright-cli` skills, and a `claude plugin eval` suite. |
+| <img src="docs/images/icons/q-explain.svg" width="32" alt=""> | [`q-explain`](plugins/q-explain/README.md) | 0.1.0 | skills, evals | Explains a topic in the form that fits: `ste-writing` (plain controlled English to ASD-STE100 rules), `explain-diagram` (Mermaid, or SVG when the Artifact tool is available), `explain-html` (an interactive explainer page, Artifact or local `.html`) and `explain-video` (a narrated animation, macOS-first). The four route to each other and fall back to local output when optional tools are missing. |
 
 ## Use case 1: Install from GitHub (users)
 
@@ -168,6 +169,7 @@ Merging to main is what reaches users (sources are relative paths), so CI fails 
 │   ├── q-graph/                  # Plugin with a mod, laid out like q-panel
 │   ├── q-pilot/                  # Mod + skills/ + runner/ (Node CLI: task, explore, replay, Jev record/heal, verify) + examples/demo-app/
 │   ├── q-engine/                 # agents/ + skills/ + evals/, no mod; LICENSE + NOTICE for adapted skills
+│   ├── q-explain/                # skills/ (ste-writing, explain-diagram, explain-html, explain-video) + evals/; NOTICE
 │   └── q-advisor/                # Mod only (hooks/register.tsx + hooks/lib/)
 ├── docs/
 │   ├── guides/                   # How-to guides (see Docs below)
