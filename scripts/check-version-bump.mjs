@@ -8,7 +8,7 @@ import { existsSync, readFileSync } from "node:fs"
 import { pathToFileURL } from "node:url"
 import { isShippedChange, pluginOf, compareSemver } from "./release-lib.mjs"
 
-const git = (...a) => execFileSync("git", a, { encoding: "utf8" })
+const git = (...a) => execFileSync("git", a, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })
 
 // Pure core: changed paths plus base/head versions per plugin -> problems.
 export function findUnbumped(changed, versionAt) {
