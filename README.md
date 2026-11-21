@@ -129,14 +129,14 @@ Then try it by hand: start a session with way A or B, ask Claude to run a Bash c
 
 ### 5. Release
 
-Bump `version` in `plugins/<name>/.claude-plugin/plugin.json`, commit, then tag and push:
+Write the entry in `plugins/<name>/CHANGELOG.md`, bump every version copy with `node scripts/release.mjs <name> <patch|minor|major>`, merge, then tag the merge commit:
 
 ```bash
 claude plugin tag plugins/<name> --dry-run   # prints <name>--v<version>
 claude plugin tag plugins/<name> --push
 ```
 
-Users pick it up with `claude plugin marketplace update q-harness` and `claude plugin update <name>`. Details in [Marketplace and release](docs/guides/marketplace.md).
+Merging to main is what reaches users (sources are relative paths), so CI fails a pull request that changes a plugin's shipped files without raising its version. Users pick it up with `claude plugin marketplace update q-harness` and `claude plugin update <name>`. Details in [Marketplace and release](docs/guides/marketplace.md). Enable the local pre-push checks once per clone with `git config core.hooksPath .githooks`.
 
 ## Project structure
 
@@ -144,11 +144,16 @@ Users pick it up with `claude plugin marketplace update q-harness` and `claude p
 .
 ├── .claude-plugin/
 │   └── marketplace.json          # The marketplace: lists every plugin and its folder
-├── .claude/                      # Claude Code settings and rules for working on this repo
-├── .github/workflows/ci.yml      # validate, plugin test for every mod, viewer and runner tests, shared UI drift check
+├── .claude/                      # Repo settings: rules/ (docs map, enforcers), skills/ (changelog, release), settings.json (lint hook)
+├── .githooks/pre-push            # Local copy of the cheap CI checks (git config core.hooksPath .githooks)
+├── .github/workflows/ci.yml      # validate --strict, version and lint checks, bump gate on PRs, plugin and script tests, UI drift check
 ├── shared/ui/q-theme.css         # Design tokens (source of truth); plugins ship generated copies
 ├── scripts/sync-ui.mjs           # Copies the tokens and icons into each plugin (--check fails on drift)
 ├── scripts/eval-summary.mjs      # Benchmark verdicts for claude plugin eval results (median, range, never-failing graders)
+├── scripts/check-versions.mjs    # plugin.json version == README cells == CHANGELOG; marketplace entry matches
+├── scripts/lint-skills.mjs       # name == folder, quoted frontmatter, description and size limits
+├── scripts/check-version-bump.mjs # a shipped plugin change raises its version (CI on pull requests)
+├── scripts/release.mjs           # bump one plugin everywhere and roll its CHANGELOG (release-lib.mjs holds the logic)
 ├── plugins/                      # One folder per plugin; only these folders are shipped
 │   ├── q-panel/                  # Plugin with a mod
 │   │   ├── .claude-plugin/plugin.json

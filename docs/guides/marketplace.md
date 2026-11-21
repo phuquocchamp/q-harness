@@ -35,16 +35,26 @@ Users type it at the prompt of a Claude Code terminal session, answer `y` to add
 
 ## Release a new version
 
-1. Bump `version` in `plugins/<name>/.claude-plugin/plugin.json`.
-2. Validate and test (see [Developing a mod](developing-a-mod.md#checklist-before-a-commit)).
-3. Commit, then tag the release:
+Each plugin is released on its own. The marketplace uses relative sources (`./plugins/<name>`), so **merging to main is the release**: users get what main holds at their next `claude plugin marketplace update`. The tag only marks the commit. Bump on the feature branch, before merge. The repo-local `release` skill (`.claude/skills/release/`) walks through these steps with a confirmation before each outward step.
+
+1. Write the entry under `## [Unreleased]` in `plugins/<name>/CHANGELOG.md` (the `changelog` skill helps pick patch, minor or major).
+2. Bump all version copies and roll the CHANGELOG:
+
+   ```bash
+   node scripts/release.mjs <name> minor --dry-run   # shows old -> new and the future tag
+   node scripts/release.mjs <name> minor             # plugin.json, root README cell, plugin README, CHANGELOG
+   ```
+
+3. Run the checks CI runs: `claude plugin validate . --strict`, `node scripts/check-versions.mjs`, `node scripts/lint-skills.mjs`, `node scripts/check-version-bump.mjs origin/main`, `node --test scripts/*.test.mjs`, and `claude plugin test plugins/<name>` for a mod.
+4. Commit as `feat(<name>): … (X.Y.Z)`, open the pull request, merge.
+5. Tag the merge commit on main:
 
 ```bash
 claude plugin tag plugins/<name> --dry-run   # prints <name>--v<version>
 claude plugin tag plugins/<name> --push      # creates and pushes the tag to origin
 ```
 
-`claude plugin tag` refuses a dirty working tree, and it checks that `plugin.json` and the marketplace entry agree.
+`claude plugin tag` refuses a dirty working tree, and it checks that `plugin.json` and the marketplace entry agree. Never move a pushed tag; fix forward with the next patch.
 
 Users pick up the new version with:
 
