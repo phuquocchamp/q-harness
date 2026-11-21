@@ -30,7 +30,8 @@ task does not need:
 ## Stages
 
 After each stage: read the stage's output file yourself, show the user a short summary
-(3–6 bullets) and the path, and **wait for approval** before the next stage. If the user asks for
+(3–6 bullets, with the evidence pointers from the stage's reply) and the path, and **wait for
+approval** before the next stage. If the user asks for
 changes, re-run that stage with their feedback. Do not move on.
 
 | # | Agent | Reads | Writes |
@@ -50,10 +51,44 @@ Rules for the stages:
   `q-engine:swe-database` when the stories touch the schema.
 - **Stage 5 has Critical or Warning findings:** send them back to stage 4, then review again.
 - **Stage 6 is FAIL or PARTIAL:** send the failing criteria back to stage 4, then re-run 5 and 6.
+- **Each fix round is a fresh agent:** spawn a new `q-engine:swe-engineer` with the full stage 4
+  brief plus the path of the review or verification report it must address. Resume the earlier
+  agent only when its state is costly to rebuild (a long setup, a running environment).
 - Stop after **two** fix loops on the same criterion, and ask the user how to proceed.
 
 In every agent prompt, pass the absolute paths of the files it reads and writes, and the
 acceptance criteria verbatim when the agent needs them.
+
+## Kickoff contract
+
+Every Agent prompt you write starts with this block, pasted as text (no file path, so it works
+from the plugin cache):
+
+```text
+Kickoff contract (q-engine). Pass this block on, unchanged, at the top of any agent prompt you write.
+- Brief any agent you start with: goal, done check, proof wanted, what is known, constraints. Leave out how to do it and your own theory of the cause.
+- Write only to the files this brief names as yours: your output file, plus source files when the brief asks for a code change.
+- Give evidence as pointers: file:line, or the exact command and its output. A claim without a pointer is not evidence.
+- Mark something as blocking (Critical, FAIL) only for a failing run or a bug a user would hit. Report a problem the base branch already has in one line.
+- Never weaken a test, check or acceptance criterion to get green. If one looks wrong, report it.
+```
+
+Then the brief, in five parts:
+- **Goal:** what this stage must produce and why.
+- **Done check:** a check that can pass or fail (for example "every criterion in `02-stories.md` is
+  PASS or NOT TESTABLE with a reason").
+- **Proof wanted:** the real command output, file:line or screenshot the reply must show.
+- **What is known:** the input file paths, the acceptance criteria verbatim, earlier reports.
+- **Constraints:** files it may write, scope limits, the user's feedback on a re-run.
+
+Leave out how to do it and your own theory of the cause.
+
+The contract governs what an agent writes and calls blocking. It does not change this skill's
+routing: the approval pause after each stage and the fix loops above still apply.
+
+**Reply contract:** each agent ends its reply with an **Evidence** list of pointers (file:line, or
+command plus output). Your per-stage summary for the user lists those pointers next to the
+bullets.
 
 ## Finish
 

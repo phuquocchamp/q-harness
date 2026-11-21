@@ -1,7 +1,7 @@
 ---
 name: reproduce-bug
 description: Reproduce a web app bug in a real browser and write an evidence report. swe-architect plans the hypotheses, swe-verifier reproduces them with playwright-cli, and the main session compiles the report. Proposes a fix but does not apply it.
-argument-hint: <app URL> <bug report: observed vs expected, route or feature>
+argument-hint: "<app URL> <bug report: observed vs expected, route or feature>"
 disable-model-invocation: true
 allowed-tools: Agent, Read, Write, Glob, Bash(mkdir:*), Bash(date:*)
 ---
@@ -39,6 +39,30 @@ Create it once before stage 1 and pass the same paths to every stage:
 Use `date +%F` and `mkdir -p`. Every screenshot and stage document goes under `run_dir`. Suggest
 adding `.q-engine/` to `.gitignore` if it is not ignored yet.
 
+## Kickoff contract
+
+Every Agent prompt you write starts with this block, pasted as text (no file path, so it works
+from the plugin cache):
+
+```text
+Kickoff contract (q-engine). Pass this block on, unchanged, at the top of any agent prompt you write.
+- Brief any agent you start with: goal, done check, proof wanted, what is known, constraints. Leave out how to do it and your own theory of the cause.
+- Write only to the files this brief names as yours: your output file, plus source files when the brief asks for a code change.
+- Give evidence as pointers: file:line, or the exact command and its output. A claim without a pointer is not evidence.
+- Mark something as blocking (Critical, FAIL) only for a failing run or a bug a user would hit. Report a problem the base branch already has in one line.
+- Never weaken a test, check or acceptance criterion to get green. If one looks wrong, report it.
+```
+
+Then the brief, in five parts: **goal**, **done check** (it can pass or fail), **proof wanted**
+(screenshots, console and network output, command output), **what is known** (the bug report
+verbatim, the URL, earlier stage documents) and **constraints** (no source edits, login by
+variable or file name only, the files it may write). Leave out how to do it and your own theory
+of the cause; the stage 1 hypotheses reach stage 2 through `01-plan.md`, not through your brief.
+
+**Reply contract:** the reproduction document and `report.md` paste the reproduction output
+verbatim (commands run and what they printed, console errors, failing requests), not a summary
+of it. If a fix was tried, they paste the failing output and then the passing output.
+
 ## Stages
 
 Run the stages **strictly in sequence**. Each one needs the previous stage's document.
@@ -63,7 +87,8 @@ Tell it explicitly:
 - save screenshots with explicit names into `<screenshots_dir>`
   (`01-initial.png`, `02-failing-state.png`, …): at least the initial state, the failing state,
   and each step that matters;
-- collect console messages and network requests at the moment the bug shows;
+- collect console messages and network requests at the moment the bug shows, and paste them and
+  every reproduction command's output verbatim into the document;
 - mark each acceptance criterion PASS / FAIL / NOT TESTABLE with evidence, and say which
   hypotheses the evidence confirms or refutes;
 - use the verdict **REPRODUCED | NOT REPRODUCED | PARTIALLY REPRODUCED**;
@@ -82,6 +107,7 @@ Read both stage documents and write `<run_dir>/report.md`:
 
 ## Reproduction
 <steps actually run, with screenshots embedded as ![](screenshots/<file>.png)>
+<reproduction output, pasted verbatim from 02-reproduction.md>
 
 ## Evidence
 <console errors, failing network requests, criteria table>

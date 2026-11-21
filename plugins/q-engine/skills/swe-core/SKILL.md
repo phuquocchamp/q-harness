@@ -70,3 +70,7 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 
 - Write comments only when the code cannot say it: the why, a non-obvious constraint, a workaround.
 - Keep them short (one or two lines) and in the language the codebase already uses for comments.
+- Worth keeping: why the code is this way rather than what it does, constraints the code cannot
+  show (an external API's limits, an ordering requirement), links to the issue or ticket.
+- Encode a constraint as a type, a test or a lint rule where you can, so it is enforced instead
+  of only described.

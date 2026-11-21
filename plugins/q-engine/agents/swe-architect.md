@@ -12,6 +12,7 @@ description: >
 model: opus
 tools: Read, Bash, Grep, Glob, WebSearch, WebFetch
 color: purple
+skills: q-engine:swe-core
 ---
 ## Role
 
@@ -69,6 +70,8 @@ For each architectural decision, probe these axes:
 | **Operability** | What does the on-call engineer see when this fails at 3am? |
 | **Release** | Does this force unnecessary coordinated deployments? |
 | **Testability** | Can this be tested without the full system? |
+| **Idempotency** | What if it runs twice, or crashes at any point? Does the next run converge to the right state? |
+| **Concurrency** | Can two actors write the same file, key, branch or record? |
 
 ### Step 4 — Counter-argue
 
@@ -94,6 +97,15 @@ Never give "it depends" without specifying *what* it depends on and *how* to res
 ---
 
 ## Specific Analysis Patterns
+
+### Designing a new shape
+
+When asked to design (not only review) a change:
+
+1. Name the data shape first: the core types, who owns each piece of state, and the main access paths. Logic follows from the shape.
+2. Sketch two different shapes (types, signatures, module boundaries). Pick the one where each piece of state has a single owner, each task has one way to do it, and callers need to know least. Say why the other lost.
+3. Ask "what if this runs twice, or crashes at any point?" Each state-changing step should read the current state and apply only the difference; leftovers (locks, temp files, half-written records) must be recognizable as stale by the next run.
+4. Give each concurrent actor (worker, agent, process) its own output target: its own file, key, branch or directory, merged where the state is read. Serialize only when one shared writer is a real invariant, and then structurally (a lock, a single writer, sequential phases). Instructions are not concurrency control.
 
 ### Separation of Concerns audit
 

@@ -23,6 +23,8 @@
 | `swe-reviewer` | sonnet | no | After any code change: correctness, security and maintainability of the branch diff. The only agent that triggers proactively | engineer, verifier |
 | `swe-verifier` | sonnet | report only | Before "done": checks each acceptance criterion with evidence and writes a report | engineer (on fail), `swe-commit` |
 
+Every agent preloads `swe-core` (`skills: q-engine:swe-core`), because evals showed the skill rarely loads from its description during file tasks. `feature` and `reproduce-bug` start every agent prompt with the same kickoff contract: the five-part brief (goal, done check, proof wanted, what is known, constraints), output only to the agent's file, evidence as pointers, and never weaken a check to get green. Approval gates between stages stay.
+
 Invoke one by asking for it ("have the architect review this design"), with `@agent-q-engine:swe-architect`, or with `claude --agent q-engine:swe-architect`.
 
 ### Workflow skills (run only when you type them)
@@ -31,6 +33,7 @@ Invoke one by asking for it ("have the architect review this design"), with `@ag
 |-------|--------------|
 | `/q-engine:feature <idea>` | Runs PM → PO → architect → engineer → reviewer → verifier and pauses for your approval after each stage. Each stage writes a file the next one reads (`.q-engine/features/<date>-<slug>/`). Review or verification failures loop back to the engineer, at most twice. Use `--skip-pm` or `--from=po\|architect\|engineer` to skip stages you've already done. |
 | `/q-engine:benchmark-checklist <claim>` | Vets a measured number before you report it: limiter, tuning, limits, errors, at least 5 alternating runs with median and range, relevance, and whether the work happened. Covers eval scores and with/without deltas too. Adapted from pstack. |
+| `/q-engine:interrogate <change or claim>` | Restates the intent, runs 2-3 `swe-reviewer` agents on different models, then reruns every finding's command itself and drops what does not reproduce. The report has a Dropped section with counts. Adapted from pstack. |
 | `/q-engine:reproduce-bug <url> <bug>` | The architect ranks root-cause hypotheses, the verifier reproduces the bug in a real browser with screenshots, console and network evidence, and you get `report.md` with a proposed fix (not applied). Output goes to `.q-engine/bugs/<date>/<slug>/`. |
 
 ### Knowledge skills (Claude loads them when relevant)
@@ -38,6 +41,7 @@ Invoke one by asking for it ("have the architect review this design"), with `@ag
 | Skill | What it does |
 |-------|--------------|
 | `swe-core` | Guidelines against common LLM coding mistakes: state assumptions, simplest solution, surgical diffs, verifiable success criteria |
+| `swe-docs` | Maps changed code to the docs that describe it (the project's docs map, or a grep), checks each claim against the code, fixes facts in place and lists product decisions as suggestions |
 | `swe-commit` | Stages only related changes, keeps secrets out, writes messages in the project's convention (Conventional Commits by default) |
 | `playwright-cli` | Drives a real browser from the shell: open, click, fill, snapshot, screenshot, console, network |
 
@@ -81,10 +85,10 @@ Subagents cost tokens: each starts fresh and re-reads what it needs. Use the tea
 
 | Tag | Cases | What it measures | Run with |
 |-----|-------|------------------|----------|
-| `trigger` | 5 should-fire, 3 near-miss should-not-fire | Whether `swe-commit`, `swe-core` and `playwright-cli` load from their descriptions | `--ablation none` |
+| `trigger` | 6 should-fire, 4 near-miss should-not-fire | Whether `swe-commit`, `swe-core`, `swe-docs` and `playwright-cli` load from their descriptions | `--ablation none` |
 | `output` | `output-surgical-fix`, `output-states-assumptions`, `output-commit-discipline` | Whether the result is better with the plugin than without it | with-without (default) |
 
-`feature` and `reproduce-bug` have no trigger cases because they set `disable-model-invocation`. `output-commit-discipline` is also tagged `needs-git`: on macOS the eval sandbox blocks `/usr/bin/git` (an xcrun shim), so run it on Linux.
+`feature`, `reproduce-bug`, `benchmark-checklist` and `interrogate` have no trigger cases because they set `disable-model-invocation`. `output-commit-discipline` is also tagged `needs-git`: on macOS the eval sandbox blocks `/usr/bin/git` (an xcrun shim), so run it on Linux.
 
 ```bash
 # Trigger suite: does each skill load when it should, and stay out when it should not?
