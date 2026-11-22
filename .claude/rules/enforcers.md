@@ -12,7 +12,7 @@ A rule that nothing checks gets broken again. Each rule below names the check th
 | Descriptions at most 1024 characters, SKILL.md at most 500 lines | `node scripts/lint-skills.mjs` | CI, pre-push, PostToolUse hook |
 | Shared UI tokens and icons are generated copies | `node scripts/sync-ui.mjs --check` | CI |
 | Marketplace and plugin manifests are valid, with no warnings | `claude plugin validate . --strict` | CI |
-| A skill's trigger and output quality are measured, not assumed | `claude plugin eval` + `node scripts/eval-summary.mjs` | by hand (costs tokens); see docs/guides/evals.md |
+| A skill's trigger and output quality are measured, not assumed | `claude plugin eval` + `node scripts/eval-summary.mjs` | by hand (costs tokens), or the `evals` workflow on Linux; see docs/guides/evals.md |
 | Docs follow code (README, docs/) | the `q-engine:swe-docs` skill with the map in `docs.md` | by hand, before a PR |
 
 Enable the git hook once per clone: `git config core.hooksPath .githooks`.
