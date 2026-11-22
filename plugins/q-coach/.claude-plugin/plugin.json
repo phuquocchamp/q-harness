@@ -1,0 +1,10 @@
+{
+  "name": "q-coach",
+  "version": "0.1.0",
+  "author": { "name": "phuquocchamp" },
+  "description": "A prompt and English coach for non-native speakers who code by prompting: /q-coach:review reads your own prompts, ranks fixes by impact (goal and done check first, then precise technical terms, then grammar), rewrites real examples and keeps a local progress file and glossary.",
+  "homepage": "https://github.com/phuquocchamp/q-harness/tree/main/plugins/q-coach",
+  "repository": "https://github.com/phuquocchamp/q-harness",
+  "license": "MIT",
+  "keywords": ["prompting", "english", "non-native", "coaching", "vibe-coding", "glossary"]
+}

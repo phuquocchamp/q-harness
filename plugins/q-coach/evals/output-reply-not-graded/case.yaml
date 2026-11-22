@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: output-reply-not-graded
+context:
+  scaffold_script: scaffold.sh

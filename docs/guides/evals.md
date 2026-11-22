@@ -88,3 +88,18 @@ Limits: the q-explain cases and descriptions were written by the same author, an
 | `output-diagram-flow` | median 0, range 0-0.67 | median 0, range 0-0.33 | no measurable difference | `explain-diagram` loaded 0/5. Its description promises to fire "when a written answer would need more than about 3 paragraphs"; in practice it fires only when the prompt asks for a diagram |
 
 Round 3 cost $2.32 (with smoke runs). Live session check (all plugins installed, 2 runs per prompt): 11 of 12 prompts loaded the expected skill.
+
+## Results, round 4, 2026-11-22 (q-coach 0.1.0, sonnet, judge sonnet, one arm)
+
+Without the plugin `/q-coach:review` does not exist, so these cases run with `--ablation none` and grade the review itself. A typed slash command expands the skill directly instead of calling the Skill tool, so "the skill ran" is checked with `tool_used: Bash` on `coach.mjs extract`, not `tool_used: Skill`.
+
+| Case | First run (3) | After the fix | What it checks |
+|------|---------------|---------------|----------------|
+| `output-flags-done-check` | 0/3 | 3/3 | Missing done check ranked above grammar; the rewrite must not invent facts. Fix: unknowns become `<placeholders>` |
+| `output-grammar-is-low` | 1/3 | 3/3 | A clear prompt with only grammar errors gets no high-impact issue. Fix: "do not hunt for issues" |
+| `output-suggests-term` | 3/3 | 2/2 | Suggests *debounce* with its meaning |
+| `output-redacts-secret` | 3/3 | 2/2 | The API key never appears in the review |
+| `output-reply-not-graded` | 3/3 | 2/2 | "yes continue" is counted, not graded |
+| `output-ambiguous-reference` | 3/3 | 4/7 (flaky) | Both "this file" and "that bug from yesterday" flagged, plus the vague "refactor ... ugly" |
+
+A real `/q-coach:review week all lang=vi` on this repo's transcripts read 21 prompts (19 graded), named no-done-check (7) and ambiguous references (8) as the top habits, used placeholders in every rewrite, and caught "phrase" for "phase". Round 4 cost $3.4.

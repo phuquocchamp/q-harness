@@ -23,3 +23,5 @@ Done on `feature/q-engine-evals-benchmark`: per-plugin CHANGELOGs, version/lint/
 - Back-tag current releases (`git tag <name>--vX.Y.Z <sha>`) so changelog compare links work, or start tagging from the next release.
 - P2 from pstack: `recall` / `reflect` (reuse q-graph's transcript parsing), `decision-log`, a per-role model rule for q-engine (`model` + `effort` per Agent call).
 - `explain-diagram` does not fire on its implicit trigger ("more than about 3 paragraphs"): decide whether to drop that clause or make it explicit, then rerun `output-diagram-flow`.
+
+- q-coach: `output-ambiguous-reference` passes 4/7 after the anti-over-flagging rule; make the reference check sturdier without bringing the over-flagging back. Phase 2 band is in plugins/q-coach/TODOS.md.
