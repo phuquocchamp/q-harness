@@ -39,7 +39,8 @@ node scripts/eval-summary.mjs trigger.json output.json --markdown
 - `--scaffold` runs the case's `scaffold.sh` as you. Use it only on cases from this repo.
 - Gated tools (Bash, Edit, Write) need both `allowed_tools` in the case and `--allow-tools` on the command line.
 - Start with `--case <one> --runs 1` and read the trace (`--keep-temp`) before you pay for the full run.
-- macOS: the eval sandbox blocks `/usr/bin/git`, an xcrun shim that writes a cache under `/var/folders`. Case env accepts only `EVAL_*` keys, so this cannot be fixed per case. Cases that run git are tagged `needs-git`. Run them on Linux.
+- macOS: the eval sandbox blocks `/usr/bin/git`, an xcrun shim that writes a cache under `/var/folders`. Case env accepts only `EVAL_*` keys, so this cannot be fixed per case. Cases that run git are tagged `needs-git`. Run them on Linux with the `evals` workflow: `gh workflow run evals.yml -f plugin=q-engine -f tag=needs-git` (needs the `ANTHROPIC_API_KEY` repository secret; the job summary shows the eval-summary table).
+- Do not let an `llm` judge count. It failed a reply whose longest sentence had 16 words against a 20-word rule. Sentence length, list shape and banned words are regex graders.
 
 ## Reading the summary
 
@@ -50,6 +51,7 @@ node scripts/eval-summary.mjs trigger.json output.json --markdown
 | `better` / `worse` | The with-arm and without-arm score ranges do not overlap |
 | `no measurable difference` | The gap is inside the run-to-run spread |
 | `non-discriminating (both arms at ceiling)` | Every run of both arms scored 1. The case cannot show the skill's effect. Make it harder |
+| `non-discriminating (both arms at floor)` | Every run of both arms scored 0. Usually the skill never loaded or the case is impossible |
 | `pass rate n/m` | Single-arm (trigger) case |
 
 The `Indicators` column shows how often the skill actually loaded in the with-arm. A with-arm score with 0 loads measures the base model, not the skill.
@@ -77,3 +79,12 @@ The `Indicators` column shows how often the skill actually loaded in the with-ar
 | q-explain trigger, sonnet (7 cases × 5) | 35/35: each of the 4 skills fired 5/5, the 3 sibling near-misses stayed out 15/15 |
 
 Limits: the q-explain cases and descriptions were written by the same author, and two trigger phrases were added to match the cases, so 35/35 is an upper bound. Trigger rates were measured with only one plugin loaded. Round 2 cost $4.58 (total for both rounds: $9.42).
+
+## Results, round 3, 2026-11-22 (q-explain output cases, sonnet, judge sonnet, 5 runs per arm)
+
+| Case | With plugin | Without | Verdict | Notes |
+|------|-------------|---------|---------|-------|
+| `output-ste-procedure` | median 0.83, range 0.83-1 (2/5 runs at 1.0) | 0.83 in all 5 | no measurable difference | `ste-writing` loaded 5/5. Only the vertical-list grader separates the arms (fails 3/5 with, 5/5 without); sonnet already avoids wordy phrases and -ing verbs without the skill |
+| `output-diagram-flow` | median 0, range 0-0.67 | median 0, range 0-0.33 | no measurable difference | `explain-diagram` loaded 0/5. Its description promises to fire "when a written answer would need more than about 3 paragraphs"; in practice it fires only when the prompt asks for a diagram |
+
+Round 3 cost $2.32 (with smoke runs). Live session check (all plugins installed, 2 runs per prompt): 11 of 12 prompts loaded the expected skill.

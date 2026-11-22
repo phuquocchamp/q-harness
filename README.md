@@ -145,9 +145,10 @@ Merging to main is what reaches users (sources are relative paths), so CI fails 
 .
 ├── .claude-plugin/
 │   └── marketplace.json          # The marketplace: lists every plugin and its folder
-├── .claude/                      # Repo settings: rules/ (docs map, enforcers), skills/ (changelog, release), settings.json (lint hook)
+├── .claude/                      # Repo settings: rules/ (docs map, enforcers), skills/ (changelog, release, typescript-best-practices), settings.json (lint hook)
 ├── .githooks/pre-push            # Local copy of the cheap CI checks (git config core.hooksPath .githooks)
 ├── .github/workflows/ci.yml      # validate --strict, version and lint checks, bump gate on PRs, plugin and script tests, UI drift check
+├── .github/workflows/evals.yml   # claude plugin eval by hand (workflow_dispatch) on Linux, e.g. the needs-git cases
 ├── shared/ui/q-theme.css         # Design tokens (source of truth); plugins ship generated copies
 ├── scripts/sync-ui.mjs           # Copies the tokens and icons into each plugin (--check fails on drift)
 ├── scripts/eval-summary.mjs      # Benchmark verdicts for claude plugin eval results (median, range, never-failing graders)
@@ -200,4 +201,4 @@ Plugins that serve a UI (the q-graph viewer, the q-pilot inspector) share one to
 
 ## License
 
-[MIT](LICENSE). Every plugin folder ships its own copy, because files at the repository root are never installed. A plugin that adapts third-party material lists it in its own `NOTICE` (see [q-engine](plugins/q-engine/NOTICE)).
+[MIT](LICENSE). Every plugin folder ships its own copy, because files at the repository root are never installed. A plugin that adapts third-party material lists it in its own `NOTICE` (see [q-engine](plugins/q-engine/NOTICE)); repo-only tooling such as `.claude/skills/` is covered by the root [NOTICE](NOTICE).

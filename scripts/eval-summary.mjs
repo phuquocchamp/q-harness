@@ -23,6 +23,7 @@ export function verdict(withScores, withoutScores) {
   if (withScores.length === 0) return "no runs"
   if (withoutScores.length === 0) return "single arm"
   if (withScores.every((s) => s === 1) && withoutScores.every((s) => s === 1)) return "non-discriminating (both arms at ceiling)"
+  if (withScores.every((s) => s === 0) && withoutScores.every((s) => s === 0)) return "non-discriminating (both arms at floor)"
   const [wLo, wHi] = range(withScores)
   const [bLo, bHi] = range(withoutScores)
   if (wLo > bHi) return "better"

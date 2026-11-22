@@ -53,12 +53,17 @@ Every external tool is optional. Each skill has a fallback that needs nothing.
 
 ## Evals
 
-`evals/` holds a `claude plugin eval` trigger suite: 4 should-fire cases (one per skill) and 3 near-miss should-not-fire cases between siblings.
+`evals/` holds a `claude plugin eval` suite:
+
+- `trigger`: 4 should-fire cases (one per skill) and 3 near-miss should-not-fire cases between siblings.
+- `output`: `output-ste-procedure` (an STE rewrite graded by regexes for wordy phrases, perfect and progressive verbs, sentence length and a vertical list) and `output-diagram-flow` (a multi-party flow explained without asking for a diagram, graded on diagram, labeled arrows and a short notice list).
 
 ```bash
 claude plugin eval plugins/q-explain --tag trigger --ablation none --runs 5 -j 4 \
   --trust-plugin --model sonnet --judge-model sonnet --threshold 0 --json trigger.json
-node scripts/eval-summary.mjs trigger.json --markdown
+claude plugin eval plugins/q-explain --tag output --runs 5 -j 3 \
+  --trust-plugin --model sonnet --judge-model sonnet --max-cost-usd 3 --threshold 0 --json output.json
+node scripts/eval-summary.mjs trigger.json output.json --markdown
 ```
 
 See [docs/guides/evals.md](../../docs/guides/evals.md) for how to read the results.

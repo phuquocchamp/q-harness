@@ -22,6 +22,7 @@ test("non-overlapping ranges give a direction", () => {
 
 test("both arms at ceiling is flagged, not reported as a pass", () => {
   assert.equal(verdict([1, 1], [1, 1]), "non-discriminating (both arms at ceiling)")
+  assert.equal(verdict([0, 0], [0, 0]), "non-discriminating (both arms at floor)")
 })
 
 test("graders that never fail are listed; graders that fail once are not", () => {

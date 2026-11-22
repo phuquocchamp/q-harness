@@ -18,8 +18,8 @@
 
 Done on `feature/q-engine-evals-benchmark`: per-plugin CHANGELOGs, version/lint/bump checks in CI and pre-push, release script and skills, swe-docs, interrogate, pstack rules in the swe-* agents, q-explain, evals and `eval-summary.mjs`.
 
-- Run `output-commit-discipline` (tag `needs-git`) on Linux: a `workflow_dispatch` job with an API key secret and `--max-cost-usd`.
+- Add the `ANTHROPIC_API_KEY` repository secret and run `gh workflow run evals.yml -f plugin=q-engine -f tag=needs-git` for `output-commit-discipline`.
 - Harder output evals that the no-plugin arm fails (current ones are at ceiling or inside the noise). The swe-core preload itself is confirmed for subagents (swe-engineer, swe-reviewer) but not for `claude --agent` main-thread mode.
 - Back-tag current releases (`git tag <name>--vX.Y.Z <sha>`) so changelog compare links work, or start tagging from the next release.
 - P2 from pstack: `recall` / `reflect` (reuse q-graph's transcript parsing), `decision-log`, a per-role model rule for q-engine (`model` + `effort` per Agent call).
-- Decide `typescript-best-practices` for the TypeScript mods.
+- `explain-diagram` does not fire on its implicit trigger ("more than about 3 paragraphs"): decide whether to drop that clause or make it explicit, then rerun `output-diagram-flow`.
