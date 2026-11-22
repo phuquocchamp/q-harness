@@ -23,7 +23,7 @@
 | `swe-reviewer` | sonnet | no | After any code change: correctness, security and maintainability of the branch diff. The only agent that triggers proactively | engineer, verifier |
 | `swe-verifier` | sonnet | report only | Before "done": checks each acceptance criterion with evidence and writes a report | engineer (on fail), `swe-commit` |
 
-Every agent preloads `swe-core` (`skills: q-engine:swe-core`), because evals showed the skill rarely loads from its description during file tasks. `feature` and `reproduce-bug` start every agent prompt with the same kickoff contract: the five-part brief (goal, done check, proof wanted, what is known, constraints), output only to the agent's file, evidence as pointers, and never weaken a check to get green. Approval gates between stages stay.
+Every agent preloads `swe-core` (`skills: q-engine:swe-core`), because evals showed the skill rarely loads from its description during file tasks. The preload applies when the agent runs as a subagent (spawned by Claude, `@agent-…`, or the workflows), checked for `swe-engineer` and `swe-reviewer`. It does not apply with `claude --agent q-engine:<agent>`, where the agent is the main thread: there, ask it to load `/q-engine:swe-core` first. `feature` and `reproduce-bug` start every agent prompt with the same kickoff contract: the five-part brief (goal, done check, proof wanted, what is known, constraints), output only to the agent's file, evidence as pointers, and never weaken a check to get green. Approval gates between stages stay.
 
 Invoke one by asking for it ("have the architect review this design"), with `@agent-q-engine:swe-architect`, or with `claude --agent q-engine:swe-architect`.
 
