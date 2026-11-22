@@ -11,6 +11,7 @@ description: >
 model: sonnet
 tools: Read, Bash, Grep, Glob, Write, Edit
 color: yellow
+skills: q-engine:swe-core
 ---
 
 ## Role

@@ -31,6 +31,9 @@ Guides with more context:
 | `claude plugin validate .` | Checks the marketplace: every entry resolves to a valid plugin. |
 | `claude plugin validate . --strict` | Treats warnings as errors (exit 1). Use in CI. |
 | `claude plugin validate . --json` | Prints the report as JSON. |
+| `node scripts/check-versions.mjs` | Fails when a plugin's README cells, CHANGELOG or marketplace entry drift from its `plugin.json`. |
+| `node scripts/lint-skills.mjs` | Fails on a skill or agent name that differs from its folder or file, unquoted `: ` in frontmatter, over-long descriptions, SKILL.md over 500 lines. |
+| `node scripts/check-version-bump.mjs origin/main` | Fails when a plugin's shipped files changed on this branch without a version bump. |
 | `npx -p typescript tsc -p plugins/q-panel` | Type-checks the mod against the types Claude Code generated in `.claude-plugin/types/`. |
 
 ## Test
@@ -39,6 +42,9 @@ Guides with more context:
 |---------|--------------|
 | `claude plugin test ./plugins/q-panel` | Runs every `*.test.ts(x)` under the mod folder. Exits 1 when a test fails. |
 | `for d in plugins/*/; do [ -d "$d/tests" ] && { claude plugin test "$d" \|\| exit 1; }; done` | Runs the tests of every plugin that has a `tests/` folder. |
+| `claude plugin eval plugins/q-engine --tag trigger --ablation none --runs 5 --trust-plugin --json trigger.json` | Runs the trigger evals: does each skill load when it should, and stay out on near-misses. Costs model tokens; not in CI. |
+| `claude plugin eval plugins/q-engine --case 'output-s*' --runs 5 --trust-plugin --scaffold --allow-tools Edit --json output.json` | Runs the output evals with and without the plugin and reports the delta. |
+| `node scripts/eval-summary.mjs trigger.json output.json --markdown` | Median, range and verdict per case; flags graders that never fail. See [Evals and benchmarking](evals.md). |
 
 ## Marketplace
 
@@ -67,6 +73,7 @@ Guides with more context:
 
 | Command | What it does |
 |---------|--------------|
+| `node scripts/release.mjs q-panel minor --dry-run` | Shows the bump (`0.3.0 -> 0.4.0`) and the future tag. Without `--dry-run` it writes `plugin.json`, the root README cell, the plugin README and rolls `CHANGELOG.md`. Never commits or tags. |
 | `claude plugin tag plugins/q-panel --dry-run` | Shows the tag it would create (`q-panel--v0.2.0`) after checking `plugin.json` and the marketplace entry agree. |
 | `claude plugin tag plugins/q-panel --push` | Creates the tag and pushes it to `origin`. |
 

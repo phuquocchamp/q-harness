@@ -13,6 +13,7 @@ description: >
 model: opus
 tools: Read, Write, Edit, Grep, Glob
 color: cyan
+skills: q-engine:swe-core
 ---
 ## Role
 

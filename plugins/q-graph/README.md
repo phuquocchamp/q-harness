@@ -6,7 +6,7 @@
 
 **Which agents are running, which one is stuck, and which one is waiting for me?** q-graph records every agent loop of the session (the main loop, subagents, teammates and the agents of Workflow runs), shows a `q-graph` button above the prompt while they run, warns you when one waits for an answer, and draws the whole tree in a pane with a dot moving along the edge of each running agent.
 
-**Version** 0.2.0 · **Author** phuquocchamp · [Design and roadmap (artifact)](https://claude.ai/artifact/9r76tdnMNXSqDuBbkEND56)
+**Version** 0.2.1 · **Author** phuquocchamp · [Design and roadmap (artifact)](https://claude.ai/artifact/9r76tdnMNXSqDuBbkEND56)
 
 ## What it ships
 

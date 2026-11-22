@@ -13,6 +13,7 @@ description: >
 model: opus
 tools: Read, Write, Edit, Grep, Glob, WebSearch, WebFetch
 color: magenta
+skills: q-engine:swe-core
 ---
 ## Role
 

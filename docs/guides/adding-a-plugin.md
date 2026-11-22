@@ -64,7 +64,7 @@ q-harness/
    ```markdown
    ---
    name: <skill>
-   description: What it does. Use when <situation>.
+   description: "What it is for. Use when <the user's words>. Do NOT use for <sibling case> (use <other skill>)."
    ---
    Instructions for Claude.
    ```
@@ -86,13 +86,22 @@ q-harness/
    { "name": "<name>", "source": "./plugins/<name>", "description": "…" }
    ```
 
-4. Add a `README.md` in the plugin folder and a row in the plugin table of the root `README.md`.
+   The description must equal the one in `plugin.json`, and the entry carries no `version`.
+
+4. Add the files every plugin ships next to its components:
+   - `README.md` with a `**Version** 0.1.0` line, and a row in the plugin table of the root `README.md` with the same version.
+   - `CHANGELOG.md` in Keep a Changelog format with a `## [0.1.0] - YYYY-MM-DD` entry (copy the header from another plugin).
+   - `LICENSE` (a copy of the root one) and, if anything is adapted from a third party, a `NOTICE` block per source.
+   - An icon in `docs/images/icons/<name>.svg`.
+   - For skills, trigger evals under `evals/` (see [Evals and benchmarking](evals.md)) and the rules in [Writing a skill](writing-a-skill.md).
 
 5. Check it:
 
    ```bash
-   claude plugin validate .                    # marketplace + every plugin
+   claude plugin validate . --strict           # marketplace + every plugin, warnings fail
    claude plugin validate ./plugins/<name>
+   node scripts/check-versions.mjs             # versions, CHANGELOG and marketplace entry agree
+   node scripts/lint-skills.mjs                # names, quoted frontmatter, size limits
    claude --plugin-dir ./plugins/<name>        # skills/agents are not listed by validate: load and look
    ```
 
@@ -100,4 +109,4 @@ q-harness/
 
 - Only what is inside `plugins/<name>/` is installed. Files at the repository root never ship.
 - One plugin per feature that users should be able to turn on or off separately.
-- Each plugin has its own `version`; tag a release with `claude plugin tag plugins/<name>`.
+- Each plugin has its own `version`; release it with the `release` skill (`node scripts/release.mjs`, then `claude plugin tag plugins/<name>`). See [Marketplace and release](marketplace.md).

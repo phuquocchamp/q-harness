@@ -1,0 +1,16 @@
+q-harness repository tooling
+Copyright (c) 2026 phuquocchamp. Licensed under the MIT License (see LICENSE).
+
+Files at the repository root are never installed by `claude plugin install`.
+Each plugin lists the third-party material it ships in its own NOTICE
+(for example plugins/q-engine/NOTICE). This file covers repo-only tooling.
+
+.claude/skills/typescript-best-practices/
+  Adapted from the typescript-best-practices skill in pstack by Lauren Tan,
+  https://github.com/cursor/plugins/tree/main/pstack
+  (upstream commit 792440e8a560a4a3f63748cdee70491ecd412982)
+  Copyright (c) 2026 Lauren Tan. Licensed under the MIT License.
+  Modified: scoped to the q-harness mods, model-invocable instead of
+  path-scoped, references to pstack principle skills replaced by one-line
+  summaries, schema and diagnostics rows adapted to mods without a schema
+  library.

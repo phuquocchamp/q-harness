@@ -10,13 +10,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # check-version-bump compares against the base branch
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Install Claude Code
         run: npm install -g @anthropic-ai/claude-code
       - name: Validate marketplace and every plugin
-        run: claude plugin validate .
+        run: claude plugin validate . --strict
+      - name: Versions agree (plugin.json, README cells, CHANGELOG, marketplace)
+        run: node scripts/check-versions.mjs
+      - name: Skills, agents and eval cases lint
+        run: node scripts/lint-skills.mjs
+      - name: Shipped plugin changes bump the version
+        if: github.event_name == 'pull_request'
+        run: node scripts/check-version-bump.mjs origin/${{ github.base_ref }}
       - name: Test each mod
         run: |
           for dir in plugins/*/; do

@@ -1,0 +1,73 @@
+name: evals
+
+# Model evals cost tokens, so they never run on push. Start them by hand:
+#   gh workflow run evals.yml -f plugin=q-engine -f tag=needs-git
+# Needs the repository secret ANTHROPIC_API_KEY. Linux runs the cases that the
+# macOS eval sandbox cannot (tag needs-git: /usr/bin/git is blocked there).
+on:
+  workflow_dispatch:
+    inputs:
+      plugin:
+        description: Plugin folder under plugins/
+        required: true
+        default: q-engine
+      tag:
+        description: Case tag to run (trigger, output, needs-git)
+        required: true
+        default: needs-git
+      runs:
+        description: Runs per case and arm
+        required: true
+        default: "5"
+      model:
+        description: Model under test
+        required: true
+        default: sonnet
+      max_cost_usd:
+        description: Hard cost ceiling for the whole run
+        required: true
+        default: "3"
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code
+      - name: Run the eval suite
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          PLUGIN: ${{ inputs.plugin }}
+          TAG: ${{ inputs.tag }}
+          RUNS: ${{ inputs.runs }}
+          MODEL: ${{ inputs.model }}
+          MAX_COST: ${{ inputs.max_cost_usd }}
+        run: |
+          git config --global user.email eval@example.com
+          git config --global user.name eval
+          ablation=with-without
+          [ "$TAG" = trigger ] && ablation=none
+          claude plugin eval "plugins/$PLUGIN" --tag "$TAG" --ablation "$ablation" \
+            --runs "$RUNS" -j 3 --trust-plugin --scaffold \
+            --allow-tools "Bash(git:*)" Edit \
+            --model "$MODEL" --judge-model sonnet --max-cost-usd "$MAX_COST" \
+            --no-publish --threshold 0 --json result.json
+      - name: Benchmark summary
+        if: always()
+        run: |
+          if [ -f result.json ]; then
+            node scripts/eval-summary.mjs result.json --markdown | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No result.json: the eval run did not finish." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-${{ inputs.plugin }}-${{ inputs.tag }}
+          path: result.json
+          if-no-files-found: ignore

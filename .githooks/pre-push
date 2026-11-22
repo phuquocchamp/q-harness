@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Local copy of the cheap CI checks. Enable once per clone:
+#   git config core.hooksPath .githooks
+# CI runs the same commands, so skipping this hook (git push --no-verify) only delays the failure.
+set -euo pipefail
+node scripts/check-versions.mjs
+node scripts/lint-skills.mjs
+node --test scripts/*.test.mjs >/dev/null
+# Branch pushes only: a shipped plugin change needs a version bump against main.
+if git rev-parse --verify -q origin/main >/dev/null && [ "$(git branch --show-current)" != "main" ]; then
+  node scripts/check-version-bump.mjs origin/main
+fi
