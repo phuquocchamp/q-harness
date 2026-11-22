@@ -44,6 +44,7 @@ Guides with more context:
 | `for d in plugins/*/; do [ -d "$d/tests" ] && { claude plugin test "$d" \|\| exit 1; }; done` | Runs the tests of every plugin that has a `tests/` folder. |
 | `claude plugin eval plugins/q-engine --tag trigger --ablation none --runs 5 --trust-plugin --json trigger.json` | Runs the trigger evals: does each skill load when it should, and stay out on near-misses. Costs model tokens; not in CI. |
 | `claude plugin eval plugins/q-engine --case 'output-s*' --runs 5 --trust-plugin --scaffold --allow-tools Edit --json output.json` | Runs the output evals with and without the plugin and reports the delta. |
+| `node --test plugins/q-coach/skills/review/scripts/*.test.mjs` | Tests q-coach's prompt reader, redaction and progress store. |
 | `node scripts/eval-summary.mjs trigger.json output.json --markdown` | Median, range and verdict per case; flags graders that never fail. See [Evals and benchmarking](evals.md). |
 
 ## Marketplace

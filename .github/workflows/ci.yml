@@ -41,5 +41,7 @@ jobs:
         run: node scripts/sync-ui.mjs --check
       - name: Script tests
         run: node --test scripts/*.test.mjs
+      - name: Skill script tests (q-coach)
+        run: node --test plugins/q-coach/skills/review/scripts/*.test.mjs
       - name: Runner tests (q-pilot)
         run: node --test plugins/q-pilot/runner/*.test.mjs
