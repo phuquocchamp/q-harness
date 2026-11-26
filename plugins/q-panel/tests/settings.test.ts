@@ -16,7 +16,7 @@ test('a Bash call is timed for its panel and leaves the store untouched', async 
     requestId: 'rec1',
     props: { tool_use_id: 'rec1', tool: 'Bash', input: { command: 'echo ok' }, isRunning: false, isErrored: false, isInterrupted: false, output: { stdout: 'ok', stderr: '', interrupted: false } },
   })
-  expect(await ui.find({ type: 'Text', text: /· \d+ms/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /\(\d+ms\)/ })).toBeDefined()
   await ui.unmount()
 })
 

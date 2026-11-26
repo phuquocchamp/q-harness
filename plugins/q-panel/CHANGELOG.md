@@ -7,6 +7,16 @@ Entries before the first git tag were back-filled from commit history, so they h
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-25
+
+### Added
+- A band above the prompt with the repository name, git branch and worktree of the main session (`esaca-registry ⎇ master`), and a line for each subagent at work with where it runs.
+- A `[⎇ branch (worktree name) by agent]` chip on Bash and file panels run by a subagent or outside the main checkout.
+- The `where` setting turns both off.
+
+### Changed
+- Panel headers put the time and the changed lines in parentheses (`failed (8.4s)`, `done (+5 −1)`) instead of after a middle dot.
+
 ## [0.3.0] - 2026-10-15
 
 ### Changed

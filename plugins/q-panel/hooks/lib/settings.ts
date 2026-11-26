@@ -8,9 +8,10 @@ export const DEFAULT_SETTINGS: PanelSettings = {
   previewLines: 4,
   codeBlocks: true,
   codeFoldLines: 40,
+  where: true,
 }
 
-const BOOLEAN = ['filePanels', 'unfoldGroups', 'codeBlocks'] as const
+const BOOLEAN = ['filePanels', 'unfoldGroups', 'codeBlocks', 'where'] as const
 const NUMERIC = ['previewLines', 'codeFoldLines'] as const
 
 /** Takes only the current settings from a stored value, so unknown keys are ignored and bad values defaulted. */
@@ -42,7 +43,7 @@ export const showSettings = (cfg: PanelSettings) =>
 export const USAGE = [
   'Usage: /q-panel <subcommand>',
   '  config                     show the settings',
-  '  config <key> <value>       change a setting: filePanels, unfoldGroups, codeBlocks (on|off),',
+  '  config <key> <value>       change a setting: filePanels, unfoldGroups, codeBlocks, where (on|off),',
   '                             previewLines, codeFoldLines (a number)',
   '  config reset               restore the defaults',
   '  help                       this text',

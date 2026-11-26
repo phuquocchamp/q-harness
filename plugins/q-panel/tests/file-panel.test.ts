@@ -28,7 +28,7 @@ test('an Edit is a bordered panel with a changed-lines preview that expands to t
   const ui = await $.ui.mount(ROW('e1'))
   expect(await ui.drawn()).toMatchObject({ type: 'Box', props: { borderStyle: 'round', borderColor: 'green' } })
   expect(await ui.find({ type: 'Text', text: /src\/app\.ts/ })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /done · \+5 −1/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /done \(\+5 −1\)/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: '- b' })).toMatchObject({ props: { color: 'red' } })
   expect(await ui.find({ type: 'Text', text: '+ b3' })).toMatchObject({ props: { color: 'green' } })
   expect(await ui.find({ type: 'Text', text: '+ b4' })).toBeUndefined()
@@ -45,7 +45,7 @@ test('a new file, a running write and a failed edit', async ($, on) => {
   fakeHost(on)
   const created = await $.ui.mount(ROW('w1', { tool: 'Write', input: { file_path: '/repo/new.ts', content: 'x\ny' }, output: { type: 'create', content: 'x\ny', structuredPatch: [] } }))
   expect(await created.find({ type: 'Text', text: /Create/ })).toBeDefined()
-  expect(await created.find({ type: 'Text', text: /created · \+2 −0/ })).toBeDefined()
+  expect(await created.find({ type: 'Text', text: /created \(\+2 −0\)/ })).toBeDefined()
   await created.unmount()
 
   const running = await $.ui.mount(ROW('w2', { tool: 'Write', input: { file_path: '/repo/new.ts', content: 'x' }, isRunning: true, output: undefined }))

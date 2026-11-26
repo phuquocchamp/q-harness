@@ -8,7 +8,7 @@
     {
       "name": "q-panel",
       "source": "./plugins/q-panel",
-      "description": "Draws each Bash call and each file change (Write, Edit, NotebookEdit) as a bordered panel, and frames the code blocks in replies with copy and collapse buttons."
+      "description": "Draws each Bash call and each file change (Write, Edit, NotebookEdit) as a bordered panel, frames the code blocks in replies with copy and collapse buttons, and shows the git branch and worktree each agent works in."
     },
     {
       "name": "q-graph",

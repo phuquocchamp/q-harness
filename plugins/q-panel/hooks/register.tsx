@@ -6,7 +6,7 @@
 import { atom, memberOf, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
-import type { PanelSettings } from '../types'
+import type { CallWhere, PanelSettings, Where } from '../types'
 import {
   MAX_EXPANDED_LINES,
   SLOW_MS,
@@ -27,11 +27,15 @@ import {
 import { FILE_TOOLS, fileChange, previewChanges, relativeTo, type DiffLine } from './lib/files'
 import { hasFence, splitFences } from './lib/markdown'
 import { DEFAULT_SETTINGS, USAGE, parseConfig, pickSettings, showSettings } from './lib/settings'
+import { WHERE_ARGV, parseWhere, samePlace, whereLabel } from './lib/where'
 
 const settings = atom({ plugin: 'q-panel', key: 'settings' } as const, DEFAULT_SETTINGS as PanelSettings)
 const open = atom({ plugin: 'q-panel', key: 'open' } as const, false)
 const duration = atom({ plugin: 'q-panel', key: 'duration' } as const, 0)
 const codeOpen = atom({ plugin: 'q-panel', key: 'codeOpen' } as const, null as boolean | null)
+const mainWhere = atom({ plugin: 'q-panel', key: 'where' } as const, null as Where | null)
+const callWhere = atom({ plugin: 'q-panel', key: 'callWhere' } as const, null as CallWhere | null)
+const agentWhere = atom({ plugin: 'q-panel', key: 'agentWhere' } as const, {} as Record<string, CallWhere>)
 
 const SETTINGS_KEY = 'settings'
 
@@ -55,6 +59,59 @@ const copyText = async ($: EngineInterface, text: string, surface: Surface, what
   }
 }
 
+// ---- where: git branch and worktree --------------------------------------------------------
+
+/** `git rev-parse` answers per directory, kept a few seconds so a burst of calls runs git once. */
+const WHERE_TTL_MS = 3_000
+const whereCache = new Map<string, { at: number; where: Where | null }>()
+
+/** The checkout `cwd` is in, or null outside git (or when git cannot run). */
+const locate = async ($: EngineInterface, cwd: string): Promise<Where | null> => {
+  const now = await $.clock.now()
+  const hit = whereCache.get(cwd)
+  if (hit && now - hit.at < WHERE_TTL_MS) return hit.where
+  const where = await $.process
+    .run(WHERE_ARGV, { cwd, timeoutMs: 5_000 })
+    .then(r => parseWhere(r.exitCode, r.stdout))
+    .catch(() => null)
+  whereCache.set(cwd, { at: now, where })
+  return where
+}
+
+const refreshMain = async ($: EngineInterface) => {
+  const cwd = await $.session.cwd().catch(() => undefined)
+  if (!cwd) return
+  whereCache.delete(cwd)
+  const where = await locate($, cwd)
+  await update($, mainWhere, () => where)
+}
+
+/** Agent states that mean it is still at work. */
+const ACTIVE = new Set(['pending', 'running', 'waiting'])
+
+/** Bash commands that may move the branch or the directory. */
+const MOVES = /\b(git|gh)\b|\bcd\b/
+
+/** Tools whose end may leave the main session on another branch or worktree. */
+const WORKTREE_TOOLS = new Set(['EnterWorktree', 'ExitWorktree'])
+
+/** The directory a call works in: a file tool's file folder when absolute, else the loop's cwd. `call` is the tool.call event, its input fields flat on it. */
+const callDir = (tool: string, call: object, cwd: string) => {
+  if (!FILE_TOOLS.has(tool)) return cwd
+  const i = call as { file_path?: unknown; notebook_path?: unknown }
+  const file = typeof i.file_path === 'string' ? i.file_path : typeof i.notebook_path === 'string' ? i.notebook_path : ''
+  return file.startsWith('/') ? file.slice(0, file.lastIndexOf('/')) || '/' : cwd
+}
+
+/** The chip a panel shows when its call ran in a subagent or away from the main checkout; undefined otherwise. */
+const whereChip = async ($: EngineInterface, e: { requestId?: string }) => {
+  if (!(await read($, settings)).where || !e.requestId) return undefined
+  const cw = await read($, memberOf(callWhere, { requestId: e.requestId }))
+  if (!cw?.where) return undefined
+  if (!cw.agent && samePlace(cw.where, await read($, mainWhere))) return undefined
+  return `${whereLabel(cw.where)}${cw.agent ? ` by ${cw.agent}` : ''}`
+}
+
 /** Colour of a diff row in a file panel. */
 const DIFF_COLOR: Record<DiffLine['kind'], string | undefined> = { '+': 'green', '-': 'red', ' ': undefined, '@': 'cyan' }
 
@@ -73,7 +130,9 @@ export const register: Register = on => {
       description: 'Settings for the Bash and file panels and the code blocks in replies',
       argumentHint: 'config [<key> <value> | reset] | help',
     })
-    return next(e)
+    const started = await next(e)
+    if ((await read($, settings)).where) await refreshMain($).catch(() => undefined)
+    return started
   })
 
   on('command.run', { command: 'q-panel' }, async ($, e) => {
@@ -114,6 +173,71 @@ export const register: Register = on => {
       }
     }
   }).catch(($, e, next) => next(e)) // `next` replays a settled call, so a failure here never runs the tool twice
+
+  // ---- where: record each panel call's branch and worktree, keep the main one fresh ----------
+
+  on('tool.call', async ($, e, next) => {
+    const isPanel = PANEL_TOOLS.has(e.tool)
+    if (!(isPanel || WORKTREE_TOOLS.has(e.tool)) || !(await read($, settings)).where) return next(e)
+
+    if (isPanel && e.tool_use_id) {
+      // Read inside the hook: a subagent's hook sees the subagent's own directory.
+      const cwd = await $.session.cwd()
+      const where = await locate($, callDir(e.tool, e, cwd))
+      const info = e.agentId ? (await $.agent.list().catch(() => [])).find(a => a.id === e.agentId) : undefined
+      const record: CallWhere = { where, agent: e.agentId ? (info?.name ?? info?.type ?? 'subagent') : undefined }
+      await update($, memberOf(callWhere, { requestId: e.tool_use_id }), () => record)
+      if (e.agentId) {
+        const id = e.agentId
+        await update($, agentWhere, all => ({ ...all, [id]: record }))
+      }
+    }
+
+    const result = await next(e)
+    const command = e.tool === 'Bash' ? e.command : ''
+    if (!e.agentId && (WORKTREE_TOOLS.has(e.tool) || MOVES.test(command))) await refreshMain($).catch(() => undefined)
+    return result
+  }).catch(($, e, next) => next(e)) // `next` replays a settled call, so a failure here never runs the tool twice
+
+  on('turn.complete', async ($, e, next) => {
+    const done = await next(e)
+    if (!e.agentId && (await read($, settings)).where) await refreshMain($).catch(() => undefined)
+    return done
+  })
+
+  // The band above the prompt: the main session's branch and worktree, then each subagent at work and where.
+  on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
+    const cfg = await read($, settings)
+    const main = await read($, mainWhere)
+    if (e.props.hasSurvey || !cfg.where || !main) return next(e)
+
+    const { Box, Text } = $.ui.resolve(e)
+    const seen = await read($, agentWhere)
+    const agents = (await $.agent.list().catch(() => [])).filter(a => ACTIVE.has(a.status) && seen[a.id]?.where)
+
+    return (
+      <Box flexDirection="column">
+        <Text>
+          <Text dimColor>{main.repo} </Text>
+          <Text color="magenta" bold>
+            {whereLabel(main)}
+          </Text>
+        </Text>
+        {agents.map(a => {
+          const w = seen[a.id]?.where
+          if (!w) return null
+          const same = samePlace(w, main)
+          return (
+            <Text key={`agent-${a.id}`} dimColor={same}>
+              {'  ↳ '}
+              {a.name ?? a.type} <Text color={same ? undefined : 'yellow'}>{whereLabel(w)}</Text>
+              {same ? ' (same checkout)' : ''}
+            </Text>
+          )
+        })}
+      </Box>
+    )
+  })
 
   // ---- transcript: unfold panel-only groups, drop the result blocks the panels replace -------
 
@@ -159,7 +283,7 @@ export const register: Register = on => {
     const all: Line[] = [...stdout.map(t => ({ t, err: false })), ...stderr.map(t => ({ t, err: true }))]
 
     const [state, color] = statusOf(p, out)
-    const took = ms > 0 && !p.isRunning ? ` · ${formatMs(ms)}` : ''
+    const took = ms > 0 && !p.isRunning ? ` (${formatMs(ms)})` : ''
 
     const cmdLines = command.split('\n')
     const head = clip(cmdLines[0] ?? '', width - 8 - state.length - took.length) + (cmdLines.length > 1 ? ' …' : '')
@@ -173,6 +297,8 @@ export const register: Register = on => {
       ...gitBadges(out).map(text => ({ text, color: 'green' })),
       ...(input.dangerouslyDisableSandbox ? [{ text: '⚠ unsandboxed', color: 'red' }] : []),
     ]
+    const chip = await whereChip($, e)
+    if (chip) badges.unshift({ text: chip, color: 'magenta' })
 
     const preview = previewTail(stdout, stderr, cfg.previewLines)
     const hiddenBefore = all.length - preview.length
@@ -278,8 +404,9 @@ export const register: Register = on => {
             ? ['held for review', 'blue']
             : [change.created ? 'created' : 'done', 'green']
 
+    const chip = await whereChip($, e)
     const stats = change.added + change.removed > 0 ? `+${change.added} −${change.removed}` : ''
-    const right = ` ${state}${stats ? ` · ${stats}` : ''}`
+    const right = ` ${state}${stats ? ` (${stats})` : ''}`
     const head = clip(path, width - 6 - change.verb.length - right.length)
 
     const rows = isOpen ? change.diff.slice(0, MAX_EXPANDED_LINES) : previewChanges(change.diff, cfg.previewLines)
@@ -305,6 +432,7 @@ export const register: Register = on => {
           </Button>
           <Text color={color}>{right}</Text>
         </Box>
+        {chip && <Text color="magenta">[{chip}]</Text>}
         {error && <Text color="red">{isOpen ? error : clip(error.split('\n')[0] ?? '', width)}</Text>}
         {!error && rows.length > 0 && (
           <Box flexDirection="column">
