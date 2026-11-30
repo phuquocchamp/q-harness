@@ -1166,7 +1166,7 @@ details.fold.sec[open]>summary{margin-bottom:6px}
    */
   function Nav({ data, selfId, shownId, selfG, shownG, now, sel, onPick, onAgent, onHide }) {
     const [q, setQ] = React.useState('')
-    const [filter, setFilter] = React.useState('all')
+    const [filter, setFilter] = React.useState('live')
     // Folder groups start collapsed; `folds` keeps only the groups the user opened or closed by hand ({ cwd: open }).
     const [folds, setFolds] = React.useState(() => { try { const v = JSON.parse(loadPref(GROUPS_KEY, '{}')); return v && typeof v === 'object' && !Array.isArray(v) ? v : {} } catch (e) { return {} } })
     const flip = (key, open) => setFolds(f => {

@@ -6,7 +6,7 @@
 
 **Which agents are running, which one is stuck, and which one is waiting for me?** q-graph records every agent loop of the session (the main loop, subagents, teammates and the agents of Workflow runs), shows a `q-graph` button above the prompt while they run, warns you when one waits for an answer, and draws the whole tree in a pane with a dot moving along the edge of each running agent.
 
-**Version** 0.2.1 · **Author** phuquocchamp · [Design and roadmap (artifact)](https://claude.ai/artifact/9r76tdnMNXSqDuBbkEND56)
+**Version** 0.2.2 · **Author** phuquocchamp · [Design and roadmap (artifact)](https://claude.ai/artifact/9r76tdnMNXSqDuBbkEND56)
 
 ## What it ships
 
@@ -71,7 +71,7 @@ The mod cannot run a server (no Node in a mod), so `/q-graph web` starts `viewer
 
 ### Sessions sidebar
 
-The left sidebar lists the sessions of the last 7 days, newest first (at most 60), grouped by the folder they ran in, with the git branch next to each folder. Each row shows the session's title (the one Claude Code gave it, else its first prompt), how long ago its transcript was last written, and its state. A search box filters by title, folder or branch, and **All | Live** hides the ended ones. The groups start collapsed, except the one holding the session you are looking at; open or close one and it stays as you left it (remembered in this browser). While you search, every group with a match is open. The shown session expands into an outline of its agents: click one to select it in the graph (cards above it unfold). When an agent of this session asks you something, a **Needs you** box sits on top of the list. Below 760 px wide the sidebar is a drawer behind the button at the left of the header.
+The left sidebar lists the sessions of the last 7 days, newest first (at most 60), grouped by the folder they ran in, with the git branch next to each folder. Each row shows the session's title (the one Claude Code gave it, else its first prompt), how long ago its transcript was last written, and its state. A search box filters by title, folder or branch, and **All | Live** shows or hides the ended ones (Live by default). The groups start collapsed, except the one holding the session you are looking at; open or close one and it stays as you left it (remembered in this browser). While you search, every group with a match is open. The shown session expands into an outline of its agents: click one to select it in the graph (cards above it unfold). When an agent of this session asks you something, a **Needs you** box sits on top of the list. Below 760 px wide the sidebar is a drawer behind the button at the left of the header.
 
 | State | Means |
 |-------|-------|
@@ -145,6 +145,7 @@ See the [design artifact](https://claude.ai/artifact/9r76tdnMNXSqDuBbkEND56) for
 |---------|------|
 | 0.2.0 | The Timeline is gone; collapsible cards, a sessions sidebar for every recent session on the machine, richer node details (tokens breakdown, now running, use stats, errors only, copy), Geist fonts |
 | 0.2.1 | Browser viewer: context rows (skills, MCP servers, rules) first under each card with tools quieter, prompt and result open by default, a **tool calls** heading, rounded edge corners, a bigger reset-layout button, sessions sidebar groups collapsed by default |
+| 0.2.2 | Browser viewer: the sessions sidebar opens on the Live filter |
 | 0.2.x | Team view with dagre layout, Mermaid export, an SVG + SMIL pane for the desktop app |
 | 0.3 | Decision nodes from AskUserQuestion and ExitPlanMode written to `docs/adr/` |
 | 0.4 | Draft decisions extracted by Haiku, decisions fed back through `prompt.compose`, cost per agent type, pixel images for kitty and Ghostty |

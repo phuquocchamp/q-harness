@@ -1,6 +1,6 @@
 {
   "name": "q-graph",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "author": { "name": "phuquocchamp" },
   "license": "MIT",
   "description": "Shows the subagents, teammates and Workflow runs of a session as a live graph: a `q-graph` button above the prompt, an alert when one waits for you, and a pane with the agent tree, what each agent used (tools, skills, MCP servers, rules) and the session's harness, and a browser viewer with collapsible cards and every recent session on the machine.",

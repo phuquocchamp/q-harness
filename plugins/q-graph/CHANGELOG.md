@@ -7,6 +7,11 @@ Entries before the first git tag were back-filled from commit history, so they h
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-11-30
+
+### Changed
+- Viewer: the session sidebar opens on the Live filter; All is one click away.
+
 ## [0.2.1] - 2026-11-14
 
 ### Changed
