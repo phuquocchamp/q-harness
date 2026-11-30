@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { applyFix, countTerms, decorate, findMisses, maskCode, parseStats, projectTerms, sameMiss, suggestFor, tabRowFor, topMiss } from '../hooks/lib/terms'
+import { applyFix, countTerms, decorate, findMisses, maskCode, nearTypo, parseStats, projectTerms, sameMiss, suggestFor, tabRowFor, topMiss } from '../hooks/lib/terms'
 
 const ids = (text: string) => findMisses({ text }).map(m => m.id)
 
@@ -69,10 +69,55 @@ test('the top miss is the highest impact, then the first', () => {
 })
 
 test('decorations underline each miss and hint the top one', () => {
-  const misses = findMisses({ text: 'anayze it, then consider to install' })
-  const marks = decorate(misses)
+  const text = 'anayze it, then consider to install'
+  const misses = findMisses({ text })
+  const marks = decorate({ misses, cursor: text.length })
   expect(marks.filter(d => d.underline)).toHaveLength(2)
   expect(marks.find(d => d.virtualText)?.virtualText).toBe(' → install')
+})
+
+test('the hint shows only while the caret is right after the phrase', () => {
+  const text = 'please reprot back to me'
+  const misses = findMisses({ text })
+  const hint = (cursor: number) => decorate({ misses, cursor }).find(d => d.virtualText)?.virtualText
+  expect(hint(13)).toBe(' → report')
+  expect(hint(14)).toBe(' → report')
+  expect(hint(text.length)).toBeUndefined()
+  expect(decorate({ misses, cursor: text.length }).filter(d => d.underline)).toHaveLength(1)
+})
+
+test('near typos: one swap, one extra or one missing letter from a known word', () => {
+  expect(nearTypo('referrence')).toBe('reference')
+  expect(nearTypo('pratice')).toBe('practice')
+  expect(nearTypo('reprots')).toBe('reports')
+  expect(nearTypo('workflwo')).toBe('workflow')
+  for (const word of ['reports', 'created', 'merging', 'socket', 'rocket', 'border', 'branches', 'settings', 'fix', 'Vietnamese', 'kubectl']) {
+    expect(nearTypo(word)).toBeUndefined()
+  }
+  expect(findMisses({ text: 'synthesize the referrence for best pratice' }).map(m => m.fix)).toEqual(['reference', 'practice'])
+  expect(suggestFor('pratice').map(s => s.text)).toEqual(['practice'])
+})
+
+test('the prompt that asked for the report: what live tips now catch', () => {
+  const text = 'self check for me and reprot back to me does the q-coach are working well now ? sysntheis the referrence suggestion for the best practice pattern (fan out, spawn ...) best pratice'
+  expect(findMisses({ text }).map(m => `${m.id}:${m.fix ?? m.say}`)).toEqual([
+    'typo:report',
+    'does-are:is the q-coach working',
+    'typo:synthesize',
+    'near-typo:reference',
+    'fan-out:use a workflow (many agents) | use a subagent (one task)',
+    'near-typo:practice',
+  ])
+})
+
+test('Claude Code prompting rules', () => {
+  expect(findMisses({ text: 'think hard about the race condition' })[0]?.fix).toBe('ultrathink')
+  expect(ids('IMPORTANT: never edit the migrations')).toEqual(['shouting'])
+  expect(ids('keep going until it works')).toEqual(['keep-going'])
+  expect(ids("don't be lazy and finish it")).toEqual(['keep-going'])
+  for (const text of ['an important change', 'I think it is hard to read', 'keep going with the plan', 'the critical path', 'does the test pass ?']) {
+    expect(ids(text)).toEqual([])
+  }
 })
 
 test('applyFix replaces only while the phrase is still there', () => {

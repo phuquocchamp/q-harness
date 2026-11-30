@@ -141,7 +141,7 @@ export const register: Register = (on, options) => {
       const muted = new Set(await read($, mutedAtom))
       const misses = findMisses({ text: r.text, muted })
       await setTip($, topMiss(misses) ?? null)
-      return misses.length > 0 ? { ...r, decorations: [...(r.decorations ?? []), ...decorate(misses)] } : r
+      return misses.length > 0 ? { ...r, decorations: [...(r.decorations ?? []), ...decorate({ misses, cursor: r.cursor })] } : r
     } catch {
       return r
     }
