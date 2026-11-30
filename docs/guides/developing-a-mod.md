@@ -139,6 +139,8 @@ on('process.run', () => ({ value: { exitCode: 0, stdout: '…', stderr: '', isSt
 
 Work a hook starts detached (`void (async () => { … })()`) keeps running after the hook returns. The fake host answers across event-loop ticks, so before asserting, wait on macrotasks and not only on microtasks. `plugins/q-pilot/tests/host.ts` (`settle`) shows how.
 
+Engine-only prompt events (`prompt.edit`, `prompt.autocomplete`) run in a test but are not typed on the test `$`. Call them through a small typed view of `$.prompt`, as `plugins/q-coach/tests/mod-tips.test.ts` does.
+
 The test `$` has no `$.state`. Check state through what the mod draws, or through what it wrote to the fake store. `plugins/q-panel/tests/code-blocks.test.ts` and `plugins/q-panel/tests/settings.test.ts` show both.
 
 ## Splitting a mod across files
@@ -157,6 +159,7 @@ In `types/index.d.ts`, don't name a type the same as one in the `claude-code` mo
 - While a session hot-reloads the mod, a failed hook or module shows as one dim line in the transcript, naming the mod, the event and the reason.
 - `claude --debug --plugin-dir ./plugins/<name>` writes every skipped hook and every refused UI tree to the debug log (`ui.render (<Component>): a hook returned a tree that does not validate`).
 - `claude --safe-mode` starts a session with no mods, if a mod breaks the UI.
+- To press a band button from the keyboard in the terminal, press ctrl+x then tab to move the focus to the band, tab between buttons, and Enter.
 - Managed settings can skip a user-installed mod's `classic.*` hooks. The debug log then says `<mod>: classic.Stop bypassed by <managed plugin> (tier user); beneath runs`. A mod that must act at turn end should have a fallback on an engine event such as `turn.complete`. `plugins/q-pilot` shows one.
 - In testing with `--plugin-dir`, Claude's edits under the loaded plugin's own folder were refused as a sensitive file. Try a demo project from a copy outside the plugin.
 

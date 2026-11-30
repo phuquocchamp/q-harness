@@ -24,3 +24,5 @@ playground/*
 
 # q-pilot
 .q-pilot/
+# Large media, hosted outside git
+docs/videos/

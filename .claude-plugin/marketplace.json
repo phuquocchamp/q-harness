@@ -38,7 +38,7 @@
     {
       "name": "q-coach",
       "source": "./plugins/q-coach",
-      "description": "A prompt and English coach for non-native speakers who code by prompting: /q-coach:review reads your own prompts, ranks fixes by impact (goal and done check first, then precise technical terms, then grammar), rewrites real examples and keeps a local progress file and glossary."
+      "description": "A prompt and English coach for non-native speakers who code by prompting: /q-coach:review reads your own prompts, ranks fixes by impact and keeps a local progress file and glossary; live tips underline vague or wrong phrases while you type and suggest the precise term (shadow mode first)."
     }
   ]
 }

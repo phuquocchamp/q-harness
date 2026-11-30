@@ -45,6 +45,7 @@ Guides with more context:
 | `claude plugin eval plugins/q-engine --tag trigger --ablation none --runs 5 --trust-plugin --json trigger.json` | Runs the trigger evals: does each skill load when it should, and stay out on near-misses. Costs model tokens; not in CI. |
 | `claude plugin eval plugins/q-engine --case 'output-s*' --runs 5 --trust-plugin --scaffold --allow-tools Edit --json output.json` | Runs the output evals with and without the plugin and reports the delta. |
 | `node --test plugins/q-coach/skills/review/scripts/*.test.mjs` | Tests q-coach's prompt reader, redaction and progress store. |
+| `claude plugin test ./plugins/q-coach` | Tests q-coach's live-tips rules (including phrases that must not be flagged) and the mod against a fake host. |
 | `node scripts/eval-summary.mjs trigger.json output.json --markdown` | Median, range and verdict per case; flags graders that never fail. See [Evals and benchmarking](evals.md). |
 
 ## Marketplace
