@@ -18,6 +18,8 @@ export type Rule = {
   meaning: string
   /** The replacement for the matched text; absent when only the person can choose the words. */
   fix?: (found: string, groups: readonly string[]) => string
+  /** For a rule whose pattern only finds candidates: the word to say, or undefined to skip the match. */
+  check?: (found: string) => string | undefined
 }
 
 export type Miss = {
@@ -56,6 +58,58 @@ const TYPOS: Readonly<Record<string, string>> = {
   reponse: 'response',
   fucntion: 'function',
   conifg: 'config',
+  sysntheis: 'synthesize',
+}
+
+/**
+ * Words a coding prompt uses often. A word missing from this list that is one adjacent swap, one extra
+ * letter or one missing letter away from exactly one word on it is a typo (`reprot`, `referrence`,
+ * `pratice`). Substitutions are not tried: `rocket` and `socket` are both real words.
+ */
+const KNOWN = new Set(`
+about actually address after again against agent algorithm already always analysis analyze animation another answer
+anything approach approve architecture argument array artifact authentication authorization available background
+because before behavior benchmark between boolean border branch browser button calendar caret change check class
+click client color cursor footer margin padding scroll select sidebar toggle
+command comment commit compare comparison complete component condition config configuration console constant context
+continue cookie correct could coverage create current database debug default delete deploy deployment describe
+description design detail different difference directory display document documentation effort endpoint english
+enhance environment error evidence example exception execute experience explain export feature filter finish folder
+following format framework function general generate glossary grammar handle header height implement implementation
+import improve include input install instead integer interactive interface issue keyboard knowledge language latest
+layout library logging marketplace markdown memory merge message method migration model modify module multiple
+necessary network nothing number object official optimize option order other output package parallel parameter
+password pattern payload performance permission phase phrase pipeline plugin position possible practice previous
+probably problem process progress project prompt property quality query question really rebase receive recent
+recommend recommendation refactor reference release remove rename render report repository request require requirement
+research response result review reviewer schedule schema screenshot script search second section security sentence
+separate server session setting should simple skill solution something specific spelling standard start status
+still strategy string structure style subagent success successful suggest suggestion summarize summary support
+synthesis synthesize template terminal testing their theme there these thinking those through ticket token update
+upgrade usually validate validation variable verify version vocabulary warning which width window without workflow
+working would`.split(/\s+/).filter(Boolean))
+
+const SUFFIXES = ['s', 'es', 'd', 'ed', 'ing', 'er', 'ers', 'ly'] as const
+
+/** In the list, or the list word plus a common ending (`reports`, `created`, `merging`). */
+const isKnown = (word: string): boolean =>
+  KNOWN.has(word) ||
+  SUFFIXES.some(s => word.endsWith(s) && (KNOWN.has(word.slice(0, -s.length)) || KNOWN.has(`${word.slice(0, -s.length)}e`)))
+
+const LETTERS = 'abcdefghijklmnopqrstuvwxyz'
+
+/** The one known word that `word` is a near typo of, or undefined when there is none or more than one. */
+export const nearTypo = (word: string): string | undefined => {
+  const w = word.toLowerCase()
+  if (w.length < 6 || !/^[a-z]+$/.test(w) || isKnown(w)) return undefined
+  const found = new Set<string>()
+  const keep = (c: string) => {
+    if (isKnown(c)) found.add(c)
+  }
+  for (let i = 0; i < w.length - 1; i++) keep(w.slice(0, i) + w.charAt(i + 1) + w.charAt(i) + w.slice(i + 2))
+  for (let i = 0; i < w.length; i++) keep(w.slice(0, i) + w.slice(i + 1))
+  for (let i = 0; i <= w.length; i++) for (const l of LETTERS) keep(w.slice(0, i) + l + w.slice(i))
+  return found.size === 1 ? [...found][0] : undefined
 }
 
 export const RULES: readonly Rule[] = [
@@ -81,6 +135,44 @@ export const RULES: readonly Rule[] = [
     say: 'some branches are not merged into main',
     meaning: 'A branch whose commits are not in main yet is "not merged"; main is "behind" it.',
     fix: found => sameCase(found, 'some branches are not merged into main'),
+  },
+  // Claude Code prompting, from code.claude.com/docs/en/best-practices and model-config.
+  {
+    id: 'think-hard',
+    kind: 'term',
+    pattern: /\bthink (?:very hard|harder|hard|deeply|more carefully|carefully)\b/gi,
+    say: 'ultrathink (this turn) or /effort high',
+    meaning: 'Claude Code reads "think hard" as plain text. ultrathink deepens one turn; /effort sets it for the session.',
+    fix: found => sameCase(found, 'ultrathink'),
+  },
+  {
+    id: 'fan-out',
+    kind: 'term',
+    pattern: /\bfan[- ]?out\b/gi,
+    say: 'use a workflow (many agents) | use a subagent (one task)',
+    meaning: '"Fan out" is not a Claude Code term. "use a workflow" or ultracode is the documented opt-in for many agents.',
+  },
+  {
+    id: 'does-are',
+    kind: 'grammar',
+    pattern: /\bdoes (the [\w-]+|it|this|that) (?:are|is) (\w+ing)\b/gi,
+    say: 'is … -ing',
+    meaning: 'A question with an -ing verb starts with "is": "Is the test passing?"',
+    fix: (found, [subject = '', verb = '']) => sameCase(found, `is ${subject} ${verb}`),
+  },
+  {
+    id: 'shouting',
+    kind: 'vague',
+    pattern: /\b(?:IMPORTANT|CRITICAL|YOU MUST|MUST NEVER|NEVER EVER)\b/g,
+    say: 'say it once, calmly; a rule that must never break belongs in a hook',
+    meaning: 'Emphasis mostly makes Claude over-apply the rule (Claude Code best practices).',
+  },
+  {
+    id: 'keep-going',
+    kind: 'vague',
+    pattern: /\b(?:keep going until (?:it'?s )?(?:done|finished|it works)|loop until (?:done|it works)|(?:don'?t|do not) be lazy)\b/gi,
+    say: 'give a check: "until `npm test` passes"',
+    meaning: 'Claude keeps going on its own when it has a check that passes or fails; "keep going" alone causes over-work.',
   },
   {
     id: 'handle-it',
@@ -120,6 +212,15 @@ export const RULES: readonly Rule[] = [
     meaning: 'Spelling only: Claude still understands it.',
     fix: (found, [word = '']) => sameCase(found, TYPOS[word.toLowerCase()] ?? word),
   },
+  {
+    id: 'near-typo',
+    kind: 'spelling',
+    pattern: /\b[a-z]{6,}\b/gi,
+    say: 'spelling',
+    meaning: 'Spelling only: Claude still understands it.',
+    check: nearTypo,
+    fix: found => sameCase(found, nearTypo(found) ?? found),
+  },
 ]
 
 /** Replaces inline code, fenced code, URLs and paths with spaces of the same length, so offsets stay. */
@@ -136,7 +237,9 @@ export const findMisses = ({ text, muted }: { text: string; muted?: ReadonlySet<
       const start = m.index
       const found = text.slice(start, start + m[0].length)
       const groups = m.slice(1).map(g => g ?? '')
-      const say = rule.id === 'typo' ? TYPOS[(groups[0] ?? '').toLowerCase()] ?? rule.say : rule.say
+      const checked = rule.check?.(found)
+      if (rule.check && checked === undefined) continue
+      const say = checked ?? (rule.id === 'typo' ? TYPOS[(groups[0] ?? '').toLowerCase()] ?? rule.say : rule.say)
       const fix = rule.fix?.(found, groups)
       misses.push({ id: rule.id, kind: rule.kind, start, end: start + found.length, found, say, meaning: rule.meaning, ...(fix !== undefined && fix !== found ? { fix } : {}) })
     }
@@ -169,11 +272,15 @@ export const applyFix = ({ text, miss }: { text: string; miss: Miss }): string |
 
 export type Decoration = { start: number; end: number; underline?: boolean; dimColor?: boolean; virtualText?: string }
 
-/** Underlines every miss; the top one also gets a dim hint after it. */
-export const decorate = (misses: readonly Miss[]): Decoration[] => {
+/**
+ * Underlines every miss. The top one also gets a dim hint after it, but only while the caret sits right
+ * after that phrase: a hint left mid-line once the person types on reads like their own words, and a
+ * terminal copy picks it up.
+ */
+export const decorate = ({ misses, cursor }: { misses: readonly Miss[]; cursor: number }): Decoration[] => {
   const top = topMiss(misses)
   const marks: Decoration[] = misses.map(m => ({ start: m.start, end: m.end, underline: true }))
-  if (top) marks.push({ start: top.end, end: top.end, dimColor: true, virtualText: ` → ${top.fix ?? top.say}` })
+  if (top && cursor >= top.end && cursor <= top.end + 1) marks.push({ start: top.end, end: top.end, dimColor: true, virtualText: ` → ${top.fix ?? top.say}` })
   return marks
 }
 
@@ -200,7 +307,7 @@ const WORDS: Readonly<Record<string, readonly Suggestion[]>> = {
 export const suggestFor = (token: string): readonly Suggestion[] => {
   if (token === '' || /^[/@#]/.test(token)) return []
   const word = token.toLowerCase()
-  const typo = TYPOS[word]
+  const typo = TYPOS[word] ?? nearTypo(word)
   if (typo) return [{ text: sameCase(token, typo), label: typo, description: 'q-coach: spelling' }]
   return WORDS[word] ?? []
 }

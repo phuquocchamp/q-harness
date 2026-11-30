@@ -6,6 +6,16 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-30
+
+### Added
+- Live tips catch new typos: a word that is one swapped, extra or missing letter away from exactly one common coding word is flagged (`referrence` → reference, `pratice` → practice), as the `near-typo` rule. On 102 real prompts all 27 of its flags are real typos (one false positive, `border`, was found and fixed).
+- Claude Code prompting rules, from the official best-practices docs: `think-hard` (`think hard` → ultrathink or `/effort high`), `fan-out` (→ "use a workflow" or "use a subagent"), `shouting` (IMPORTANT, CRITICAL: put a must-never-break rule in a hook), `keep-going` ("keep going until done", "don't be lazy": give a check instead).
+- Grammar rule `does-are`: "does the test are passing" → "is the test passing".
+
+### Changed
+- The dim inline hint shows only while the caret is right after the phrase. Once you type on, the underline and the band stay but the hint goes, so it no longer reads like your own words in the middle of the line or ends up in a terminal copy.
+
 ## [0.2.0] - 2026-11-23
 
 ### Added
