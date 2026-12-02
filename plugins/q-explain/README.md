@@ -4,7 +4,7 @@
 
 **Explain things in the form that fits.** Four skills, one per form. Each sends you to a sibling when another form fits better.
 
-**Version** 0.1.0 · Part of [q-harness](../../README.md) · [Full reference](docs/reference.md)
+**Version** 0.1.1 · Part of [q-harness](../../README.md) · [Full reference](docs/reference.md)
 
 ## Skills
 
