@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-02
+
+### Changed
+
+- `narrate.py`: the default ElevenLabs model is now `eleven_v4` (was `eleven_multilingual_v2`); `ELEVENLABS_MODEL_ID` still overrides it.
+
 ## [0.1.0] - 2026-11-22
 
 ### Added

@@ -77,12 +77,16 @@ test('shadow is the default: no decorations, no band, but the sent prompt is cou
 test('mode on: typing underlines the phrase and hints the fix', { options: { tips: 'on' } }, async ($, on) => {
   const host = fakeHost(on)
   await start($)
-  const r = await type($, host, 'please consider to install it')
-  expect(r.text).toBe('please consider to install it')
+  const r = await type($, host, 'please consider to install')
+  expect(r.text).toBe('please consider to install')
   expect(r.decorations).toEqual([
     { start: 7, end: 26, underline: true },
     { start: 26, end: 26, dimColor: true, virtualText: ' → install' },
   ])
+  // Typing on past the phrase keeps the underline and drops the inline hint.
+  host.box.text = r.text
+  const later = await type($, host, ' it now')
+  expect(later.decorations).toEqual([{ start: 7, end: 26, underline: true }])
 })
 
 test('the band shows the tip; Apply rewrites the draft and counts it', { options: { tips: 'on' } }, async ($, on) => {
@@ -188,7 +192,7 @@ test('/q-coach-tips switches the mode and reports stats', async ($, on) => {
   await start($)
   expect((await run($, 'on')).text).toMatch(/mode on/)
   expect(host.store.get('mode')).toBe('on')
-  const r = await type($, host, 'consider to run it')
+  const r = await type($, host, 'consider to run')
   expect(r.decorations?.length).toBe(2)
   expect((await run($, 'stats')).text).toMatch(/mode on[\s\S]*consider-to/)
   expect((await run($, 'mute nope')).exitCode).toBe(2)

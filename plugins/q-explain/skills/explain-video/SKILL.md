@@ -78,7 +78,7 @@ Rules:
 ```bash
 python3 "${CLAUDE_SKILL_DIR}/scripts/narrate.py" script.json --out audio
 ```
-- If `ELEVENLABS_API_KEY` is set in the environment, the script uses ElevenLabs (`ELEVENLABS_VOICE_ID` and `ELEVENLABS_MODEL_ID` are optional). Never put a key in a file or on a command line.
+- If `ELEVENLABS_API_KEY` is set in the environment, the script uses ElevenLabs with the `eleven_v4` model by default (`ELEVENLABS_VOICE_ID` and `ELEVENLABS_MODEL_ID` are optional; set `ELEVENLABS_MODEL_ID` only to override the model). Never put a key in a file or on a command line.
 - Otherwise it uses macOS `say` (free, offline, robotic). `--voice Samantha` picks a voice (`say -v '?'` lists them); `--rate` sets words per minute.
 - It speaks one sentence at a time and pads each sentence with silence, so that it lasts at least 1 second for each 3 words. This keeps the captions readable with any voice speed.
 - Output: `audio/<id>.mp3`, `audio/durations.json` (seconds per scene, measured with ffprobe), and `audio/captions.json` (sentence timings).

@@ -9,7 +9,8 @@ script.json: [{"id": "01_hook", "text": "..."}, ...]
 
 Engine:
   - ElevenLabs if ELEVENLABS_API_KEY is set (voice id from ELEVENLABS_VOICE_ID,
-    default "21m00Tcm4TlvDq8ikWAM"; model from ELEVENLABS_MODEL_ID).
+    default "21m00Tcm4TlvDq8ikWAM"; model from ELEVENLABS_MODEL_ID, default
+    "eleven_v4").
   - Otherwise macOS `say` -> ffmpeg -> mp3.
 
 Each scene is spoken one sentence at a time. Every sentence clip is padded with
@@ -55,7 +56,7 @@ def sentences(text: str) -> list[str]:
 
 def tts_elevenlabs(text: str, dest: Path, key: str):
     voice = os.environ.get("ELEVENLABS_VOICE_ID", "21m00Tcm4TlvDq8ikWAM")
-    model = os.environ.get("ELEVENLABS_MODEL_ID", "eleven_multilingual_v2")
+    model = os.environ.get("ELEVENLABS_MODEL_ID", "eleven_v4")
     req = urllib.request.Request(
         f"https://api.elevenlabs.io/v1/text-to-speech/{voice}",
         data=json.dumps({"text": text, "model_id": model}).encode(),
