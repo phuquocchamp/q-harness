@@ -10,10 +10,10 @@ import { createServer } from 'node:http'
 import { randomBytes } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { basename } from 'node:path'
+import { asset } from './inspector/assets.mjs'
 import { ACTIONS as SESSION_ACTIONS, SAVE_KEYS, SAVE_SCOPES, VISION_MODELS, VISION_MODES, createSession, summaryOf } from './session.mjs'
 
 export const DEFAULT_PORT = 8767
-const STATIC = { '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'], '/q-theme.css': ['q-theme.css', 'text/css'], '/icon.svg': ['icon.svg', 'image/svg+xml'] }
 const ACTIONS = new Set([...SESSION_ACTIONS, 'close'])
 /** Allowed once the run has ended (the dashboard stays up for review). */
 const AFTER_END = new Set(['close', 'trace'])
@@ -80,10 +80,8 @@ export async function createInspector({ port = DEFAULT_PORT, mode = 'run', asker
     // DNS rebinding: only our own host name reaches the API.
     if (req.headers.host !== `127.0.0.1:${actual}`) return send(403, 'Forbidden', 'text/plain')
     const url = new URL(req.url, origin)
-    if (req.method === 'GET' && STATIC[url.pathname]) {
-      const [file, type] = STATIC[url.pathname]
-      return send(200, readFileSync(new URL(`./inspector/${file}`, import.meta.url), 'utf8').replace('__TOKEN__', token), type)
-    }
+    const page = req.method === 'GET' ? asset(url.pathname, token) : null
+    if (page) return send(200, page[0], page[1])
     if (req.method === 'GET' && url.pathname === '/api/events') {
       if (url.searchParams.get('t') !== token) return send(403, '{"error":"bad token"}')
       res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' })

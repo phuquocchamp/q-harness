@@ -1,5 +1,6 @@
 // Copies the shared UI files into each plugin that serves UI (plugins install independently, so they cannot import
-// from the repo root): the q-theme.css tokens and the plugin's icon. `--check` exits 1 and lists the copies that drifted.
+// from the repo root): the q-theme.css tokens, the q-kit.css components, the Geist fonts and the plugin's icon.
+// `--check` exits 1 and lists the copies that drifted.
 // Run: node scripts/sync-ui.mjs [--check]
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -7,14 +8,23 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const THEME = 'shared/ui/q-theme.css'
+export const KIT = 'shared/ui/q-kit.css'
+export const FONTS = 'shared/ui/fonts'
 export const ICONS = 'docs/images/icons'
-// Add a plugin's copy here.
-export const COPIES = [
-  { source: THEME, target: 'plugins/q-graph/viewer/q-theme.css' },
-  { source: THEME, target: 'plugins/q-pilot/runner/inspector/q-theme.css' },
-  { source: `${ICONS}/q-graph.svg`, target: 'plugins/q-graph/viewer/icon.svg' },
-  { source: `${ICONS}/q-pilot.svg`, target: 'plugins/q-pilot/runner/inspector/icon.svg' },
+const FONT_FILES = ['Geist-Variable.woff2', 'GeistMono-Variable.woff2', 'OFL.txt']
+
+/** Every shared file a UI folder needs: tokens, kit, fonts and its icon. */
+const ui = (dir, icon) => [
+  { source: THEME, target: `${dir}/q-theme.css` },
+  { source: KIT, target: `${dir}/q-kit.css` },
+  ...FONT_FILES.map(f => ({ source: `${FONTS}/${f}`, target: `${dir}/fonts/${f}` })),
+  { source: `${ICONS}/${icon}.svg`, target: `${dir}/icon.svg` },
 ]
+// Add a plugin's UI folder here.
+export const COPIES = [...ui('plugins/q-graph/viewer', 'q-graph'), ...ui('plugins/q-pilot/runner/inspector', 'q-pilot')]
+
+/** Fonts and the font licence are copied byte for byte: a header would corrupt a font and alter the licence text. */
+export const isVerbatim = source => source.startsWith(`${FONTS}/`)
 
 export const header = source =>
   source.endsWith('.svg')
@@ -26,23 +36,29 @@ export const header = source =>
 export const render = (source, text) =>
   header(source) + (source.endsWith('.svg') ? text.replace('viewBox="0 0 512 512"', 'viewBox="50 50 412 412"') : text)
 
+/** The bytes a copy should hold. */
+const want = (root, source) => {
+  const bytes = readFileSync(join(root, source))
+  return isVerbatim(source) ? bytes : Buffer.from(render(source, bytes.toString('utf8')), 'utf8')
+}
+
 /** Writes every copy, or with `check` only reports. Returns the targets that differ (or were written). */
 export const sync = ({ root, copies = COPIES, check = false }) => {
   const changed = []
   for (const { source, target } of copies) {
-    const want = render(source, readFileSync(join(root, source), 'utf8'))
+    const next = want(root, source)
     const path = join(root, target)
     let have = null
     try {
-      have = readFileSync(path, 'utf8')
+      have = readFileSync(path)
     } catch {
       // Missing counts as drift.
     }
-    if (have === want) continue
+    if (have && have.equals(next)) continue
     changed.push(target)
     if (!check) {
       mkdirSync(dirname(path), { recursive: true })
-      writeFileSync(path, want)
+      writeFileSync(path, next)
     }
   }
   return changed

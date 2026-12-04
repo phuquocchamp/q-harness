@@ -3,10 +3,9 @@
 // without a runner. Run it directly: `node runner/inspector/fixture.mjs [port]`.
 import { createServer } from 'node:http'
 import { randomBytes } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { asset } from './assets.mjs'
 import { fileURLToPath } from 'node:url'
 
-const STATIC = { '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'], '/q-theme.css': ['q-theme.css', 'text/css'], '/icon.svg': ['icon.svg', 'image/svg+xml'] }
 const VISION_MODELS = [{ id: 'jev-1.13.0', label: 'Jev 1.13', note: 'stable (jev-latest)' }, { id: 'jev-1.14.0', label: 'Jev 1.14', note: 'preview' }]
 const ASK = { via: 'mod', default: 'sonnet', models: [{ alias: 'sonnet', id: 'claude-sonnet-5-5', label: 'Sonnet', note: 'balanced' }, { alias: 'opus', id: 'claude-opus-5-5', label: 'Opus', note: 'most capable' }] }
 const SAVE_SCOPES = ['user', 'project', 'local']
@@ -145,10 +144,8 @@ export async function startFixture({ port = 0, token = randomBytes(24).toString(
     const origin = `http://127.0.0.1:${actual}`
     if (req.headers.host !== `127.0.0.1:${actual}`) return send(403, 'Forbidden', 'text/plain')
     const url = new URL(req.url, origin)
-    if (req.method === 'GET' && STATIC[url.pathname]) {
-      const [file, type] = STATIC[url.pathname]
-      return send(200, readFileSync(new URL(`./${file}`, import.meta.url), 'utf8').replace('__TOKEN__', token), type)
-    }
+    const page = req.method === 'GET' ? asset(url.pathname, token) : null
+    if (page) return send(200, page[0], page[1])
     const sid = url.searchParams.get('s')
     if (req.method === 'GET' && url.pathname.startsWith('/api/')) {
       if (url.searchParams.get('t') !== token) return send(403, '{"error":"bad token"}')

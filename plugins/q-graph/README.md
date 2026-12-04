@@ -4,7 +4,7 @@
 
 **Which agents are running, which one is stuck, and which one is waiting for me?** q-graph draws every agent of the session (subagents, teammates, Workflow runs) as a live tree.
 
-**Version** 0.2.2 · Part of [q-harness](../../README.md) · [Full reference](docs/reference.md) · [Design and roadmap](https://claude.ai/artifact/9r76tdnMNXSqDuBbkEND56)
+**Version** 0.3.0 · Part of [q-harness](../../README.md) · [Full reference](docs/reference.md) · [Design and roadmap](https://claude.ai/artifact/9r76tdnMNXSqDuBbkEND56)
 
 ## What you get
 

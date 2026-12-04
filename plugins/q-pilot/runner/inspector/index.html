@@ -8,64 +8,69 @@
     <link rel="icon" id="favicon" type="image/svg+xml" href="/icon.svg" />
     <script>try { const t = localStorage.getItem('q-pilot-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t } catch {}</script>
     <link rel="stylesheet" href="/q-theme.css" />
+    <link rel="stylesheet" href="/q-kit.css" />
     <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
-    <div class="app">
-      <header class="topbar">
-        <button type="button" class="icon-btn nav-toggle" id="nav-toggle" aria-label="Show sessions" aria-expanded="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="stroke" d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" /></svg></button>
-        <div class="brand" aria-label="q-pilot Dashboard">
-          <img class="mark" src="/icon.svg" alt="" />
-          <span class="product">q-pilot Dashboard</span><span class="sub" id="project" hidden></span>
+    <div class="q-shell" id="app">
+      <aside class="q-sb" id="sidebar" aria-label="Navigation">
+        <div class="q-sb-head">
+          <div class="q-brand">
+            <span class="q-logo"><img src="/icon.svg" alt="" /></span>
+            <span class="q-brand-tx"><b>q-harness</b><small>q-pilot Dashboard</small></span>
+          </div>
         </div>
-        <span class="spacer"></span>
-        <nav class="views" id="views" aria-label="Views">
-          <button type="button" data-view="grid" title="Live thumbnails of every running session"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="stroke" d="M2.5 2.5h4.5v4.5H2.5zM9 2.5h4.5v4.5H9zM2.5 9H7v4.5H2.5zM9 9h4.5v4.5H9z" /></svg>Grid</button>
-          <button type="button" data-view="history" title="All sessions, newest first"><svg viewBox="0 0 16 16" aria-hidden="true"><circle class="stroke" cx="8" cy="8" r="5.5" /><path class="stroke" d="M8 5v3.2l2 1.3" /></svg>History</button>
-          <button type="button" data-view="settings" title="q-pilot settings and the theme"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="stroke" d="M2.5 5h6M11.5 5h2M2.5 11h2M7.5 11h6" /><circle class="stroke" cx="10" cy="5" r="1.5" /><circle class="stroke" cx="6" cy="11" r="1.5" /></svg>Settings</button>
-        </nav>
-      </header>
+        <div class="q-sb-body">
+          <div class="q-sb-group">
+            <div class="q-sb-label">Tools</div>
+            <div class="q-sb-item tool-current" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="stroke" d="M12.586 12.586 19 19M3.688 3.037a.497.497 0 0 0-.651.651l6.5 15.999a.501.501 0 0 0 .947-.062l1.569-6.083a2 2 0 0 1 1.448-1.479l6.124-1.579a.5.5 0 0 0 .063-.947z" /></svg><span class="q-grow">q-pilot</span></div>
+          </div>
+          <div class="q-sb-group">
+            <div class="q-sb-label">Views</div>
+            <nav class="q-nav" id="views" aria-label="Views">
+              <button type="button" class="q-sb-item" data-view="grid" title="Live thumbnails of every running session"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="stroke" d="M2.5 2.5h4.5v4.5H2.5zM9 2.5h4.5v4.5H9zM2.5 9H7v4.5H2.5zM9 9h4.5v4.5H9z" /></svg>Grid</button>
+              <button type="button" class="q-sb-item" data-view="history" title="All sessions, newest first"><svg viewBox="0 0 16 16" aria-hidden="true"><circle class="stroke" cx="8" cy="8" r="5.5" /><path class="stroke" d="M8 5v3.2l2 1.3" /></svg>History</button>
+              <button type="button" class="q-sb-item" data-view="settings" title="q-pilot settings and the theme"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="stroke" d="M2.5 5h6M11.5 5h2M2.5 11h2M7.5 11h6" /><circle class="stroke" cx="10" cy="5" r="1.5" /><circle class="stroke" cx="6" cy="11" r="1.5" /></svg>Settings</button>
+            </nav>
+          </div>
+          <div class="q-sb-group sessions-group">
+            <div class="q-sb-label">Sessions</div>
+            <div class="q-nav" id="sessions"></div>
+            <p class="muted pad" id="sessions-empty">No sessions yet. They appear here when a task, test or gate run starts.</p>
+          </div>
+        </div>
+        <div class="q-sb-foot">
+          <div class="q-tabs q-tabs-sm q-tabs-full" role="radiogroup" aria-label="Theme" id="theme-switch">
+            <button type="button" role="radio" data-theme-opt="system">System</button>
+            <button type="button" role="radio" data-theme-opt="light">Light</button>
+            <button type="button" role="radio" data-theme-opt="dark">Dark</button>
+          </div>
+        </div>
+      </aside>
+      <div class="q-scrim" id="scrim"></div>
 
-      <div class="strip" id="conn" role="alert" hidden>Lost the connection to the dashboard. The run may still be going; reload once it is back.</div>
-      <div class="strip bad" id="bye" role="alert" hidden>Dashboard stopped. Reload when the next run starts.</div>
-      <div class="strip info" id="note" role="note" hidden></div>
-      <div class="strip bad" id="toast" role="alert" hidden></div>
+      <main class="q-inset" id="inset">
+        <header class="q-topbar">
+          <button type="button" class="q-btn q-btn-ghost q-btn-icon q-btn-sm" id="nav-toggle" aria-label="Show navigation" aria-expanded="true" aria-controls="sidebar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect class="stroke" x="3" y="3" width="18" height="18" rx="2" /><path class="stroke" d="M9 3v18" /></svg></button>
+          <span class="q-sep q-sep-v" aria-hidden="true"></span>
+          <nav class="q-crumb" aria-label="Breadcrumb">
+            <span id="project" hidden></span>
+            <svg class="crumb-sep" viewBox="0 0 24 24" aria-hidden="true" id="crumb-sep" hidden><path class="stroke" d="m9 18 6-6-6-6" /></svg>
+            <span class="q-cur" id="crumb-name">No session selected</span>
+          </nav>
+          <span class="spacer"></span>
+          <span class="q-badge q-badge-secondary" id="pill"><span class="q-mark q-mark-end" id="pill-mark" aria-hidden="true"></span><span id="status" role="status" aria-live="polite">Connecting…</span></span>
+        </header>
 
-      <div class="shell" id="shell">
-        <aside class="sidebar" id="sidebar" aria-label="Sessions">
-          <div class="cap">Sessions</div>
-          <div id="sessions"></div>
-          <p class="muted pad" id="sessions-empty">No sessions yet. They appear here when a task, test or gate run starts.</p>
-        </aside>
+        <div class="strip q-alert q-alert-warn" id="conn" role="alert" hidden>Lost the connection to the dashboard. The run may still be going; reload once it is back.</div>
+        <div class="strip q-alert q-alert-bad" id="bye" role="alert" hidden>Dashboard stopped. Reload when the next run starts.</div>
+        <div class="strip q-alert q-alert-info" id="note" role="note" hidden></div>
+        <div class="strip q-alert q-alert-bad" id="toast" role="alert" hidden></div>
 
-        <main class="main" id="main">
+        <div class="content" id="shell">
+        <div class="main" id="main">
           <div id="session-view" class="session-view">
-            <div class="toolbar-row">
-              <div class="task-id">
-                <span class="task-name" id="name">No session selected</span>
-                <span class="timer" aria-label="Run time"><span class="k">Elapsed</span><span class="v" id="elapsed">0:00.0</span></span>
-                <span class="timer budget" id="budget-box" hidden><span class="k">Budget</span><span class="v" id="budget">—</span><span class="meter" aria-hidden="true"><span id="budget-bar"></span></span></span>
-                <span class="pill idle" id="pill"><span class="pill-dot" aria-hidden="true"></span><span id="status" role="status" aria-live="polite">Connecting…</span></span>
-              </div>
-              <div class="toolbar" id="toolbar" role="toolbar" aria-label="Run controls">
-                <button type="button" id="pause" disabled title="Pause before the next step (Space)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9M11 3.5v9" class="stroke" /></svg><span id="pause-label">Pause</span><kbd>Space</kbd></button>
-                <button type="button" id="choose" disabled title="Ask Jev for the next action (N)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h8M8 4.5 11.5 8 8 11.5M13 3.5v9" class="stroke" /></svg>Next step<kbd>N</kbd></button>
-                <button type="button" id="execute" class="primary" disabled title="Execute the chosen action (E)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" class="stroke" /></svg>Execute<kbd>E</kbd></button>
-                <button type="button" id="takeover" disabled title="Hold the run and click, scroll and type in the page yourself"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v9l2.2-2 1.6 3.3 1.5-.7-1.6-3.2H11Z" /></svg><span id="takeover-label">Take control</span></button>
-                <button type="button" id="stop" class="danger" disabled title="Stop the run (Esc)"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="4" width="8" height="8" rx="1.5" /></svg>Stop<kbd>Esc</kbd></button>
-              </div>
-            </div>
-            <div class="phase" id="phase"></div>
-
-            <div class="strip review" id="review" hidden>
-              <span>Viewing <b id="review-what"></b> as recorded</span>
-              <span class="spacer"></span>
-              <button type="button" id="prev" title="Previous step (←)">← Prev</button>
-              <button type="button" id="next" title="Next step (→)">Next →</button>
-              <button type="button" id="live" title="Back to live (L)">Back to live<kbd>L</kbd></button>
-            </div>
-
-            <section class="result" id="result" hidden aria-live="polite">
+            <section class="result q-alert" id="result" hidden aria-live="polite">
               <div class="result-head">
                 <span class="result-icon" id="result-icon" aria-hidden="true"></span>
                 <div>
@@ -76,38 +81,69 @@
               <pre class="result-error" id="result-error" hidden></pre>
             </section>
 
-            <section class="pane viewport-pane" aria-label="Page under test">
-              <div class="addr">
-                <span class="live-tag" id="live-tag"></span>
-                <div class="addr-field">
-                  <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5" class="stroke" /><path d="M2.5 8h11M8 2.5c2 2 2 9 0 11M8 2.5c-2 2-2 9 0 11" class="stroke" /></svg>
-                  <span id="url" class="url">about:blank</span>
-                </div>
-                <span class="addr-meta" id="viewsize"></span>
+            <div class="strip review q-alert q-alert-held" id="review" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path class="stroke" d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /></svg>
+              <div class="q-alert-title">Viewing <b id="review-what"></b> as recorded</div>
+              <div class="q-alert-action">
+                <button type="button" class="q-btn q-btn-outline q-btn-sm" id="prev" title="Previous step (←)">← Prev</button>
+                <button type="button" class="q-btn q-btn-outline q-btn-sm" id="next" title="Next step (→)">Next →</button>
+                <button type="button" class="q-btn q-btn-default q-btn-sm" id="live" title="Back to live (L)">Back to live<kbd class="q-kbd">L</kbd></button>
               </div>
-              <div class="canvas" id="canvas">
-                <div class="empty" id="empty">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2" class="stroke" /><path d="M3 8.5h18" class="stroke" /></svg>
-                  <strong id="empty-title">Waiting for the first observation</strong>
-                  <span id="empty-text">The page appears here once the runner has opened and read it.</span>
-                </div>
-                <div class="frame" id="frame" hidden tabindex="-1" aria-label="Mirror of the page under test">
-                  <img id="shot" alt="The page under test, as Jev saw it" draggable="false" />
-                  <div id="boxes" class="boxes"></div>
-                  <div class="control-badge" id="control-badge" hidden>You have control</div>
+            </div>
+
+            <section class="q-card q-card-sm run-card" aria-label="Run">
+              <div class="q-card-head">
+                <span class="q-card-title task-name" id="name">No session selected</span>
+                <span class="q-card-desc phase" id="phase"></span>
+                <div class="q-card-action toolbar" id="toolbar" role="toolbar" aria-label="Run controls">
+                  <button type="button" class="q-btn q-btn-outline q-btn-sm" id="pause" disabled title="Pause before the next step (Space)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9M11 3.5v9" class="stroke" /></svg><span id="pause-label">Pause</span><kbd class="q-kbd">Space</kbd></button>
+                  <button type="button" class="q-btn q-btn-outline q-btn-sm" id="choose" disabled title="Ask Jev for the next action (N)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h8M8 4.5 11.5 8 8 11.5M13 3.5v9" class="stroke" /></svg>Next step<kbd class="q-kbd">N</kbd></button>
+                  <button type="button" class="q-btn q-btn-default q-btn-sm" id="execute" disabled title="Execute the chosen action (E)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" class="stroke" /></svg>Execute<kbd class="q-kbd">E</kbd></button>
+                  <button type="button" class="q-btn q-btn-outline q-btn-sm" id="takeover" disabled aria-pressed="false" title="Hold the run and click, scroll and type in the page yourself"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v9l2.2-2 1.6 3.3 1.5-.7-1.6-3.2H11Z" /></svg><span id="takeover-label">Take control</span></button>
+                  <button type="button" class="q-btn q-btn-destructive q-btn-sm" id="stop" disabled title="Stop the run (Esc)"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="4" width="8" height="8" rx="1.5" /></svg>Stop<kbd class="q-kbd">Esc</kbd></button>
                 </div>
               </div>
-              <div class="pane-foot"><span id="title" class="page-title"></span><span class="pipeline" id="mirror-note">mirror only · the real window runs separately</span></div>
+
+              <div class="q-card-body run-body">
+              <section class="pane viewport-pane" aria-label="Page under test">
+                <div class="addr">
+                  <span class="q-badge q-badge-secondary" id="live-tag"></span>
+                  <div class="addr-field">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5" class="stroke" /><path d="M2.5 8h11M8 2.5c2 2 2 9 0 11M8 2.5c-2 2-2 9 0 11" class="stroke" /></svg>
+                    <span id="url" class="url">about:blank</span>
+                  </div>
+                  <span class="addr-meta" id="viewsize"></span>
+                </div>
+                <div class="canvas" id="canvas">
+                  <div class="empty" id="empty">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2" class="stroke" /><path d="M3 8.5h18" class="stroke" /></svg>
+                    <strong id="empty-title">Waiting for the first observation</strong>
+                    <span id="empty-text">The page appears here once the runner has opened and read it.</span>
+                  </div>
+                  <div class="frame" id="frame" hidden tabindex="-1" aria-label="Mirror of the page under test">
+                    <img id="shot" alt="The page under test, as Jev saw it" draggable="false" />
+                    <div id="boxes" class="boxes"></div>
+                    <div class="control-badge q-badge q-badge-control" id="control-badge" hidden>You have control</div>
+                  </div>
+                </div>
+                <div class="pane-foot"><span id="title" class="page-title"></span><span class="pipeline" id="mirror-note">mirror only, the real window runs separately</span></div>
+              </section>
+              </div>
+
+              <div class="q-card-foot run-foot">
+                <span class="timer" aria-label="Run time"><span class="k">Elapsed</span><span class="v" id="elapsed">0:00.0</span></span>
+                <span class="timer budget" id="budget-box" hidden><span class="k">Budget</span><span class="v" id="budget">—</span><span class="meter" aria-hidden="true"><span id="budget-bar"></span></span></span>
+              </div>
             </section>
 
-            <section class="pane timeline" aria-label="Timeline">
-              <div class="section-head">
-                <span class="h">Timeline <span class="count" id="steps">0 actions</span></span>
-                <span class="muted trail-hint">Click a step to see it again · ← → to move · L back to live</span>
+            <section class="q-card q-card-sm timeline" aria-label="Timeline">
+              <div class="q-card-head">
+                <span class="q-card-title">Timeline</span>
+                <span class="q-card-desc"><span id="steps">0 actions</span>. <span class="trail-hint">Click a step to see it again, <kbd class="q-kbd">←</kbd> <kbd class="q-kbd">→</kbd> to move, <kbd class="q-kbd">L</kbd> back to live.</span></span>
               </div>
               <div class="filmstrip" id="filmstrip" hidden></div>
               <div class="table-wrap" id="history-wrap">
-                <table class="grid history">
+                <table class="q-table grid history">
                   <thead><tr><th class="c-n">Step</th><th>Action</th><th class="c-model">Model</th><th>Fixture</th><th class="c-conf">Confidence</th><th class="c-num">Latency</th><th class="c-eff">Effect</th></tr></thead>
                   <tbody id="history"></tbody>
                 </table>
@@ -124,11 +160,15 @@
 
           <div id="history-view" class="list-view" hidden>
             <div class="cap">All sessions</div>
-            <div class="table-wrap">
-              <table class="grid sessions-table">
-                <thead><tr><th>Session</th><th>Kind</th><th>Target</th><th>Outcome</th><th>Started</th><th>Summary</th></tr></thead>
-                <tbody id="sessions-table"></tbody>
-              </table>
+            <div class="list-body">
+              <div class="q-card q-card-sm">
+                <div class="table-wrap">
+                  <table class="q-table grid sessions-table">
+                    <thead><tr><th>Session</th><th>Kind</th><th>Target</th><th>Outcome</th><th>Started</th><th>Summary</th></tr></thead>
+                    <tbody id="sessions-table"></tbody>
+                  </table>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -138,24 +178,24 @@
               <div class="settings-bar">
                 <div class="settings-scope">
                   <span class="settings-scope-label" id="scope-label">Save to</span>
-                  <div class="segmented scope-seg" role="radiogroup" aria-labelledby="scope-label" id="cfg-scope">
+                  <div class="q-tabs scope-seg" role="radiogroup" aria-labelledby="scope-label" id="cfg-scope">
                     <button type="button" role="radio" data-scope="project">Project</button>
                     <button type="button" role="radio" data-scope="local">Local</button>
                     <button type="button" role="radio" data-scope="user">User</button>
                   </div>
                   <span class="muted" id="cfg-scope-hint"></span>
                 </div>
-                <button type="button" class="btn" id="goto-vision" disabled title="The current session's vision switches are in its right panel">Session vision settings</button>
+                <button type="button" class="q-btn q-btn-outline q-btn-sm" id="goto-vision" disabled title="The current session's vision switches are in its right panel">Session vision settings</button>
               </div>
-              <div class="strip" id="config-msg" role="status" hidden></div>
-              <div class="strip bad" id="config-error" role="alert" hidden></div>
+              <div class="strip q-alert q-alert-info" id="config-msg" role="status" hidden></div>
+              <div class="strip q-alert q-alert-bad" id="config-error" role="alert" hidden></div>
               <div class="cfg-grid">
-                <section class="cfg-group">
-                  <h2 class="cfg-title">Appearance</h2>
+                <section class="cfg-group q-card q-card-sm">
+                  <h2 class="cfg-title q-card-title">Appearance</h2>
                   <div class="cfg-row">
                     <div class="cfg-text"><div class="cfg-name"><span class="cfg-label">Theme</span></div><p class="cfg-help">System follows your operating system. Remembered in this browser.</p></div>
                     <div class="cfg-ctl">
-                      <div class="segmented theme-seg" role="radiogroup" aria-label="Theme" id="theme">
+                      <div class="q-tabs theme-seg" role="radiogroup" aria-label="Theme" id="theme">
                         <button type="button" role="radio" data-theme-opt="system">System</button>
                         <button type="button" role="radio" data-theme-opt="light">Light</button>
                         <button type="button" role="radio" data-theme-opt="dark">Dark</button>
@@ -172,15 +212,20 @@
             </div>
             <div class="savebar" id="savebar" hidden>
               <span id="dirty-count"></span>
-              <button type="button" class="btn" id="cfg-discard">Discard</button>
-              <button type="button" class="btn primary" id="cfg-save">Save</button>
+              <button type="button" class="q-btn q-btn-outline q-btn-sm" id="cfg-discard">Discard</button>
+              <button type="button" class="q-btn q-btn-default q-btn-sm" id="cfg-save">Save</button>
             </div>
           </div>
-        </main>
+        </div>
 
-        <aside class="panel" id="panel" aria-label="Details">
-          <section class="psec decision">
-            <div class="cap">Jev decision <span class="chips"><span class="chip vision-chip" id="vision-chip" hidden></span><span class="chip chip-step" title="Step">Step <b id="step">—</b></span><span class="chip chip-lat" title="Jev latency"><b id="latency">— ms</b></span></span></div>
+        <aside class="panel" id="panel" aria-label="Details" data-tab="decision">
+          <div class="q-tabs q-tabs-full panel-tabs" role="tablist" aria-label="Details" id="panel-tabs">
+            <button type="button" role="tab" data-tab="decision" aria-selected="true">Decision</button>
+            <button type="button" role="tab" data-tab="run" aria-selected="false">Run</button>
+          </div>
+
+          <section class="psec q-card q-card-sm decision" data-pane="decision">
+            <div class="cap">Jev decision <span class="chips"><span class="chip vision-chip q-badge q-badge-outline" id="vision-chip" hidden></span><span class="chip chip-step q-badge q-badge-secondary" title="Step">Step <b id="step">—</b></span><span class="chip chip-lat q-badge q-badge-secondary" title="Jev latency"><b id="latency">— ms</b></span></span></div>
             <div class="headline">
               <div class="choice placeholder" id="choice">Waiting for a decision</div>
               <div class="confidence"><span class="k">Confidence</span><span class="v empty" id="confidence">—</span></div>
@@ -193,12 +238,12 @@
             </details>
           </section>
 
-          <section class="psec">
+          <section class="psec q-card q-card-sm" data-pane="decision">
             <div class="cap">Targets <span class="count" id="count"></span>
-              <label class="switch"><input type="checkbox" id="overlays" checked /><span class="track" aria-hidden="true"></span>Overlays</label>
+              <label class="switch"><input type="checkbox" class="q-switch" id="overlays" checked />Overlays</label>
             </div>
             <div class="table-wrap targets-wrap" id="elements-wrap">
-              <table class="grid elements">
+              <table class="q-table grid elements">
                 <thead><tr><th class="c-i">#</th><th>Element</th><th class="c-p" title="Jev's probability that this element is the target">Probability</th></tr></thead>
                 <tbody id="elements"></tbody>
               </table>
@@ -206,58 +251,59 @@
             </div>
           </section>
 
-          <section class="psec">
+          <section class="psec q-card q-card-sm" data-pane="run">
             <div class="cap">Trail</div>
             <!-- The same eight cells renderTrail() writes, so the block has its final size before the first state. -->
             <div class="stats" id="trail-stats"><div class="stat"><span class="k">Actions</span><span class="v">0</span></div><div class="stat"><span class="k">By Jev</span><span class="v">0</span></div><div class="stat"><span class="k">Vision</span><span class="v">0</span></div><div class="stat"><span class="k">Box</span><span class="v">0</span></div><div class="stat"><span class="k">Claude</span><span class="v">0</span></div><div class="stat"><span class="k">You</span><span class="v">0</span></div><div class="stat"><span class="k">Changed</span><span class="v">—</span></div><div class="stat"><span class="k">Latency</span><span class="v">—</span></div></div>
           </section>
 
-          <section class="psec vision" id="vision-box" hidden>
-            <div class="cap" id="settings-cap">Session settings <span class="preview-tag" title="Jev image input is a preview feature of the TypeSafe API">preview</span><span class="count" id="vision-stats"></span></div>
+          <section class="psec q-card q-card-sm vision" id="vision-box" data-pane="run" hidden>
+            <div class="cap" id="settings-cap">Session settings <span class="q-badge q-badge-outline preview-tag" title="Jev image input is a preview feature of the TypeSafe API">preview</span><span class="count" id="vision-stats"></span></div>
             <div class="vision-body">
-              <div class="segmented" role="radiogroup" aria-label="When Jev sees the screenshot" id="vision-mode">
+              <div class="q-tabs q-tabs-sm q-tabs-full" role="radiogroup" aria-label="When Jev sees the screenshot" id="vision-mode">
                 <button type="button" role="radio" data-mode="off" title="Elements and page text only (fastest)">Off</button>
                 <button type="button" role="radio" data-mode="gated" title="Asks again with the screenshot when Jev is unsure">When unsure</button>
                 <button type="button" role="radio" data-mode="always" title="The screenshot goes with every decision (+0.3–0.5 s a step)">Every step</button>
               </div>
               <div class="vision-row">
-                <label class="model-pick">Vision model <select id="vision-model"></select></label>
-                <label class="switch" title="When Jev is stuck, Jev 1.14 locates the control on the screenshot (Box) and the run clicks it, before asking Claude"><input type="checkbox" id="vision-box-toggle" /><span class="track" aria-hidden="true"></span>Box rescue</label>
+                <label class="model-pick">Vision model <select class="q-input q-input-sm" id="vision-model"></select></label>
+                <label class="switch" title="When Jev is stuck, Jev 1.14 locates the control on the screenshot (Box) and the run clicks it, before asking Claude"><input type="checkbox" class="q-switch" id="vision-box-toggle" />Box rescue</label>
               </div>
               <p class="vision-src" id="vision-src" hidden></p>
               <p class="vision-note" id="vision-note"></p>
               <div class="vision-save" id="vision-save" hidden>
-                <button type="button" class="btn" id="save-default" title="Keep these three settings for later runs">Save as default</button>
-                <label class="model-pick">in <select id="save-scope" aria-label="Where to save"><option value="user">user</option><option value="project">project</option><option value="local">local</option></select></label>
+                <button type="button" class="q-btn q-btn-outline q-btn-sm" id="save-default" title="Keep these three settings for later runs">Save as default</button>
+                <label class="model-pick">in <select class="q-input q-input-sm" id="save-scope" aria-label="Where to save"><option value="user">user</option><option value="project">project</option><option value="local">local</option></select></label>
                 <span class="save-note" id="save-note" aria-live="polite"></span>
               </div>
             </div>
           </section>
 
           <!-- Checks come in when the run ends, so they sit below the blocks that change during it. -->
-          <section class="psec" id="checks-box">
+          <section class="psec q-card q-card-sm" id="checks-box" data-pane="run">
             <div class="cap">Checks <span class="count" id="checks-count"></span></div>
             <ul class="checks" id="checks" hidden></ul>
             <p class="muted pad" id="checks-empty">Checks are evaluated when the run ends.</p>
           </section>
 
-          <section class="psec" id="links-box" hidden>
+          <section class="psec q-card q-card-sm" id="links-box" data-pane="run" hidden>
             <div class="cap">Files</div>
             <div class="links">
-              <button type="button" class="btn" id="trace-open" hidden title="Open the run's Playwright trace in Playwright's trace viewer"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8h2.5l1.5-3.5 3 7 1.5-3.5h2.5" class="stroke" /></svg>Open trace</button>
-              <a class="btn" id="trace-dl" hidden>trace.zip</a>
-              <a class="btn" id="decisions-dl" hidden>decisions.json</a>
+              <button type="button" class="q-btn q-btn-outline q-btn-sm" id="trace-open" hidden title="Open the run's Playwright trace in Playwright's trace viewer"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8h2.5l1.5-3.5 3 7 1.5-3.5h2.5" class="stroke" /></svg>Open trace</button>
+              <a class="q-btn q-btn-outline q-btn-sm" id="trace-dl" hidden>trace.zip</a>
+              <a class="q-btn q-btn-outline q-btn-sm" id="decisions-dl" hidden>decisions.json</a>
             </div>
           </section>
         </aside>
-      </div>
+        </div>
 
-      <footer class="statusbar">
-        <span class="conn" id="conn-state"><span class="conn-dot" aria-hidden="true"></span><span id="conn-text">Connecting</span></span>
-        <span id="mode"></span>
-        <span class="spacer"></span>
-        <span class="hint"><kbd>Space</kbd> pause / resume <kbd>N</kbd> next step <kbd>E</kbd> execute <kbd>Esc</kbd> stop <kbd>←</kbd><kbd>→</kbd> steps <kbd>L</kbd> live</span>
-      </footer>
+        <footer class="statusbar">
+          <span class="conn" id="conn-state"><span class="conn-dot" aria-hidden="true"></span><span id="conn-text">Connecting</span></span>
+          <span id="mode"></span>
+          <span class="spacer"></span>
+          <span class="hint"><kbd class="q-kbd">Space</kbd> pause / resume <kbd class="q-kbd">N</kbd> next step <kbd class="q-kbd">E</kbd> execute <kbd class="q-kbd">Esc</kbd> stop <kbd class="q-kbd">←</kbd><kbd class="q-kbd">→</kbd> steps <kbd class="q-kbd">L</kbd> live</span>
+        </footer>
+      </main>
     </div>
     <script type="module" src="/app.js"></script>
   </body>

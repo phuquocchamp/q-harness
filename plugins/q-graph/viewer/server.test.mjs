@@ -111,6 +111,13 @@ test('the theme sheet is served as CSS without a token, and only to a valid Host
   assert.equal((await get('/q-theme.css', { host: 'evil.example', token: null })).status, 403)
 })
 
+test('the component kit sheet is served as CSS without a token', async () => {
+  const res = await get('/q-kit.css', { token: null })
+  assert.equal(res.status, 200)
+  assert.match(res.headers['content-type'], /^text\/css/)
+  assert.match(res.body, /\.q-shell/)
+})
+
 test('the icon is served as SVG without a token', async () => {
   const res = await get('/icon.svg', { token: null })
   assert.equal(res.status, 200)

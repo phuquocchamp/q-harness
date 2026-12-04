@@ -18,7 +18,7 @@ test('serves the page assets with the token injected', async () => {
   const html = await (await get('/')).text()
   assert.match(html, new RegExp(`name="pilot-token" content="${fx.token}"`))
   assert.ok(!html.includes('__TOKEN__'))
-  for (const [path, type] of [['/app.js', 'javascript'], ['/style.css', 'css'], ['/q-theme.css', 'css'], ['/icon.svg', 'svg']]) {
+  for (const [path, type] of [['/app.js', 'javascript'], ['/style.css', 'css'], ['/q-theme.css', 'css'], ['/q-kit.css', 'css'], ['/icon.svg', 'svg'], ['/fonts/Geist-Variable.woff2', 'woff2'], ['/fonts/GeistMono-Variable.woff2', 'woff2']]) {
     const r = await get(path)
     assert.equal(r.status, 200)
     assert.match(r.headers.get('content-type'), new RegExp(type))
@@ -28,15 +28,17 @@ test('serves the page assets with the token injected', async () => {
 test('the page is the dashboard, not the old two-column inspector', async () => {
   const html = await (await get('/')).text()
   assert.match(html, /<title>q-pilot Dashboard<\/title>/)
-  assert.match(html, /<aside class="sidebar" id="sidebar"/)
+  assert.match(html, /<aside class="q-sb" id="sidebar"/)
+  assert.ok(html.indexOf('q-theme.css') < html.indexOf('q-kit.css') && html.indexOf('q-kit.css') < html.indexOf('style.css'))
   assert.match(html, /id="sessions"/)
   assert.match(html, /<span id="takeover-label">Take control<\/span>/)
   assert.match(html, /id="next"|id="choose"/)
   assert.match(html, /Jev decision/)
   assert.ok(!/Live Inspector/.test(html))
   const css = await (await get('/style.css')).text()
-  assert.match(css, /height: var\(--q-header-h\)/)
+  assert.match(css, /--q-run\)/)
   assert.match(css, /--q-interactive/)
+  assert.ok(!/font-weight: ?(650|700)|font: ?(650|700)/.test(css), 'weights are 400, 500 and 600')
   const js = await (await get('/app.js')).text()
   assert.match(js, /#s=/)
   assert.match(js, /addEventListener\('bye'/)

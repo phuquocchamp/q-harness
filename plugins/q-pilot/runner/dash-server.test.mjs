@@ -116,6 +116,23 @@ const capped = p => p.then(r => r.status, e => (['EPIPE', 'ECONNRESET', 'UND_ERR
 const rawStatus = (d, path, headers, method = 'GET') =>
   new Promise((resolve, reject) => httpRequest(new URL(path, d.url), { method, headers }, r => (r.resume(), resolve(r.statusCode))).on('error', reject).end())
 
+test('the page assets: the kit sheet as CSS, fonts byte for byte, the token only in index.html, a foreign Host refused', () =>
+  withDash({}, async ({ d, call }) => {
+    const kit = await call('/q-kit.css')
+    assert.equal(kit.status, 200)
+    assert.match(kit.headers.get('content-type'), /^text\/css/)
+    assert.match(await kit.text(), /\.q-shell/)
+    for (const f of ['Geist-Variable.woff2', 'GeistMono-Variable.woff2']) {
+      const res = await call(`/fonts/${f}`)
+      assert.equal(res.status, 200)
+      assert.match(res.headers.get('content-type'), /^font\/woff2/)
+      assert.ok(Buffer.from(await res.arrayBuffer()).equals(readFileSync(new URL(`./inspector/fonts/${f}`, import.meta.url))), `${f} is served unchanged`)
+    }
+    assert.match(await (await call('/')).text(), new RegExp(`content="${d.pageToken}"`))
+    assert.equal(await rawStatus(d, '/fonts/Geist-Variable.woff2', { host: 'evil.example' }), 403)
+    assert.equal((await call('/fonts/missing.woff2')).status, 404)
+  }))
+
 test('every request: Host, tokens (and their separation), Origin on POST and body caps are checked', () =>
   withDash({}, async ({ d, call, api, get, rpc, register }) => {
     assert.equal(await rawStatus(d, '/rpc/health', { host: 'evil.example', 'x-q-runner': d.runnerToken }), 403)

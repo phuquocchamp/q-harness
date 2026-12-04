@@ -69,9 +69,9 @@ Merging to main is what reaches users, so CI fails a pull request that changes a
 ├── .claude/                          # repo rules, repo-only skills, lint hook
 ├── .githooks/pre-push                # local copy of the cheap CI checks
 ├── .github/workflows/                # ci.yml (validate, versions, lint, tests, UI drift), evals.yml (by hand)
-├── shared/ui/q-theme.css             # design tokens; plugins ship generated copies
+├── shared/ui/                        # q-theme.css tokens, q-kit.css components, Geist fonts; plugins ship generated copies
 ├── scripts/
-│   ├── sync-ui.mjs                   # copy tokens and icons into plugins (--check fails on drift)
+│   ├── sync-ui.mjs                   # copy tokens, kit, fonts and icons into plugins (--check fails on drift)
 │   ├── check-versions.mjs            # plugin.json == README cells == CHANGELOG
 │   ├── check-version-bump.mjs        # a shipped change raises the version
 │   ├── lint-skills.mjs               # names, frontmatter, size limits

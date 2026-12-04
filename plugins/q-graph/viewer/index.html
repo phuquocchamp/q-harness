@@ -6,306 +6,273 @@
 <meta name="referrer" content="no-referrer">
 <title>q-graph</title>
 <link rel="icon" type="image/svg+xml" href="icon.svg">
+<script>/* Apply the saved theme before first paint, so a forced light or dark never flashes. */
+try{var t=localStorage.getItem('q-graph-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <link rel="stylesheet" href="reactflow-base.css" id="rf-css">
 <link rel="stylesheet" href="q-theme.css">
+<link rel="stylesheet" href="q-kit.css">
 <style>
-/* The q-graph live viewer. Tokens come from q-theme.css (generated from shared/ui). Kind colours (--q-k-*) mark
-   graph kinds only; UI chrome and "running" use --q-accent. */
+/* The q-graph live viewer. Tokens come from q-theme.css and components from q-kit.css (both generated from shared/ui).
+   Kind inks (--q-k-*) mark graph kinds on dots, stripes, bars and the minimap only. Jade (--q-accent) is act and selected;
+   blue (--q-run) is running and nothing else. */
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
-/* Geist and Geist Mono (SIL OFL 1.1, fonts/OFL.txt), served by the viewer itself; the system stacks stay as fallbacks. */
-@font-face{font-family:'Geist';src:url(fonts/Geist-Variable.woff2) format('woff2');font-weight:100 900;font-display:swap}
-@font-face{font-family:'Geist Mono';src:url(fonts/GeistMono-Variable.woff2) format('woff2');font-weight:100 900;font-display:swap}
-:root{--q-sans:'Geist',system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--q-mono:'Geist Mono',ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace}
-body{background:var(--q-bg);color:var(--q-fg);font:14.5px/1.5 var(--q-sans)}
-/* The shell: the sessions sidebar, then the shown session (its header over the canvas and the detail sidebar). */
-.shell{display:flex;height:100%}
-.main{flex:1;min-width:0;display:flex;flex-direction:column}
-.main>.body{flex:1;min-height:0;position:relative}
-header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;min-height:52px;padding:7px 16px;border-bottom:1px solid var(--q-line);background:var(--q-surface)}
-.navbtn{all:unset;cursor:pointer;display:grid;place-items:center;width:30px;height:30px;border-radius:7px;color:var(--q-muted);border:1px solid var(--q-line)}
-.navbtn:hover{background:var(--q-sunken);color:var(--q-fg)}
-.navbtn:focus-visible{outline:2px solid var(--q-accent)}
-.stitle{display:flex;flex-direction:column;min-width:0;max-width:52ch}
-.stitle b{font:600 15px/1.3 var(--q-sans);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.stitle small{font:12px/1.3 var(--q-mono);color:var(--q-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.live{font:600 13px var(--q-mono);color:var(--q-ok);white-space:nowrap}
-.live.off{color:var(--q-bad)}
-.live.past{color:var(--q-muted)}
+:root{--q-edge:color-mix(in srgb,var(--q-muted) 50%,transparent)}
+body{background:var(--q-sidebar);color:var(--q-fg);font:400 14px/1.43 var(--q-sans)}
+.q-inset>.body{flex:1;min-height:0;position:relative}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-/* Sessions sidebar. */
-.nav{width:288px;flex:none;display:flex;flex-direction:column;min-height:0;background:var(--q-surface);border-right:1px solid var(--q-line);font-size:13.5px}
-.nbrand{display:flex;align-items:center;gap:8px;min-height:52px;padding:0 8px 0 14px;border-bottom:1px solid var(--q-line)}
-.nbrand img{width:20px;height:20px}
-.nbrand b{font:700 15px var(--q-sans)}
-.nlive{margin-left:auto;font:600 11.5px var(--q-mono);color:var(--q-ok);background:var(--q-ok-soft);border-radius:999px;padding:1px 8px}
-.nbrand .x{all:unset;cursor:pointer;display:grid;place-items:center;width:28px;height:28px;border-radius:6px;color:var(--q-muted);font:18px/1 var(--q-sans)}
-.nbrand .x:hover{background:var(--q-sunken);color:var(--q-fg)}
-.nbrand .x:focus-visible{outline:2px solid var(--q-accent)}
-.ntop{padding:10px 12px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid var(--q-line)}
-.ntop input{font:inherit;font-size:13px;padding:6px 10px;border:1px solid var(--q-line-2);border-radius:8px;background:var(--q-sunken);color:var(--q-fg)}
-.ntop input:focus-visible{outline:2px solid var(--q-accent);outline-offset:-1px}
-.nchips{display:flex;gap:4px}
-.nchip{all:unset;cursor:pointer;display:flex;gap:6px;align-items:center;border:1px solid var(--q-line-2);border-radius:999px;padding:2px 10px;font:600 12px var(--q-sans);color:var(--q-fg-2)}
-.nchip small{font:500 11.5px var(--q-mono);color:var(--q-muted)}
-.nchip[aria-pressed="true"]{background:var(--q-fg);border-color:var(--q-fg);color:var(--q-surface)}
-.nchip[aria-pressed="true"] small{color:var(--q-surface)}
-.nchip:focus-visible{outline:2px solid var(--q-accent)}
-.nlist{flex:1;min-height:0;overflow:auto;padding:6px 8px 12px}
-.nneeds{margin:4px 2px 8px;border:1px solid var(--q-warn-line);background:var(--q-warn-soft);border-radius:10px;padding:7px 9px}
-.nneeds b{display:block;font:700 11px var(--q-sans);text-transform:uppercase;letter-spacing:.06em;color:var(--q-warn)}
-.nneeds button{all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;width:100%;padding:3px 0;box-sizing:border-box}
-.nneeds button i{width:8px;height:8px;border-radius:50%;background:var(--q-warn);flex:none}
-.nneeds button span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.nneeds button small{font:11.5px var(--q-mono);color:var(--q-warn)}
-.nneeds button:focus-visible{outline:2px solid var(--q-accent)}
+/* The topbar: trigger, breadcrumb, then state and actions. It scrolls sideways when the window is too narrow for all of it. */
+.q-topbar{overflow-x:auto;white-space:nowrap}
+.q-topbar>*{flex:none}
+.q-topbar>.q-crumb{flex:1 1 120px;min-width:120px}
+.q-crumb .q-cur{font-weight:500}
+.q-crumb .meta{font:400 12px/16px var(--q-mono)}
+.counts{display:flex;gap:12px;font:400 12px/16px var(--q-mono);color:var(--q-muted);flex-wrap:nowrap}
+.counts b{color:var(--q-fg);font-weight:500}
+.q-tabs small{font:500 12px/16px var(--q-mono);opacity:.7}
+.q-badge .q-mono{font-weight:400;opacity:.85}
+/* Sessions sidebar (the shared .q-sb): the list scrolls, the rest stays put. */
+.q-sb-body{overflow:hidden}
+.nsess{gap:8px}
+.nsess .q-sb-label{padding:0 8px;height:24px}
+.q-sb-label .q-badge{height:18px;padding:0 6px;font:500 11px/16px var(--q-mono)}
+.nlist{flex:1;min-height:0;overflow:auto;padding:0 8px 12px}
+.nneeds{margin:0 0 8px;border:1px solid var(--q-warn-line);background:var(--q-warn-soft);border-radius:var(--q-r-lg);padding:8px 10px}
+.nneeds>b{display:flex;align-items:center;gap:8px;font:500 12px/16px var(--q-sans);color:var(--q-warn);margin-bottom:2px}
+.nneeds button{all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;width:calc(100% + 12px);margin:0 -6px;padding:4px 6px;border-radius:var(--q-r-sm);box-sizing:border-box}
+.nneeds button:hover{background:color-mix(in srgb,var(--q-warn) 10%,transparent)}
+.nneeds button span:not(.q-mark){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nneeds button small{font:400 12px/16px var(--q-mono);color:var(--q-warn)}
+.nneeds button:focus-visible{box-shadow:var(--q-focus)}
 .ngrp+.ngrp{margin-top:2px}
-.nghead{all:unset;cursor:pointer;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:100%;padding:7px 6px;border-radius:8px;color:var(--q-muted)}
-.nghead:hover{background:var(--q-sunken)}
-.nghead:focus-visible{outline:2px solid var(--q-accent)}
-.nghead b{font:600 13px var(--q-sans);color:var(--q-fg)}
-.nghead small{flex:1;min-width:0;font:11.5px var(--q-mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.nghead em{font:normal 11.5px var(--q-mono)}
-.nav-ic{flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:6px;color:var(--q-surface);font:700 11px var(--q-sans)}
-.nses{list-style:none;margin:0 0 4px 15px;padding:0 0 0 9px;border-left:1px solid var(--q-line)}
-.nses>li{border-radius:8px}
-.nses>li.on{background:var(--q-sunken)}
-.nrow{all:unset;cursor:pointer;box-sizing:border-box;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:1px 8px;width:100%;padding:5px 7px;border-radius:8px}
-.nrow:hover{background:var(--q-sunken)}
-.nrow:focus-visible{outline:2px solid var(--q-accent);outline-offset:-2px}
-.nrow .nt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
-.nses>li.on .nrow .nt{font-weight:650}
-.nrow em{font:normal 11.5px var(--q-mono);color:var(--q-muted)}
-.nrow small{grid-column:2/4;font:11.5px var(--q-mono);color:var(--q-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-/* Session state: shape and lightness differ, not hue alone. */
-.sd{width:9px;height:9px;border-radius:50%;box-sizing:border-box;border:1.6px solid var(--q-muted);background:transparent}
-.sd.running{background:var(--q-accent);border-color:var(--q-accent)}
-.sd.active{border-color:var(--q-accent);background:var(--q-accent-soft)}
-.sd.waiting{border-color:var(--q-accent);border-style:dashed}
-.sd.needs{background:var(--q-warn);border-color:var(--q-warn);border-radius:2px;transform:rotate(45deg)}
-.sd.ended{background:var(--q-line-2);border-color:var(--q-line-2)}
+.nghead{all:unset;cursor:pointer;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:100%;min-height:32px;padding:6px 8px;border-radius:var(--q-r-md);color:var(--q-muted)}
+.nghead:hover{background:var(--q-hover)}
+.nghead:focus-visible{box-shadow:var(--q-focus)}
+.nghead b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 14px/20px var(--q-sans);color:var(--q-fg)}
+.nghead small{flex:1;min-width:0;font:400 12px/16px var(--q-mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nghead em{font:400 12px/16px var(--q-mono);font-style:normal}
+.nav-ic{flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:var(--q-r-sm);background:color-mix(in srgb,var(--f) calc(var(--q-kf-tint) + 25%),transparent);color:var(--q-on-kf);font:600 11px/1 var(--q-sans)}
+.nses{list-style:none;margin:0 0 4px 17px;padding:0 0 0 8px;border-left:1px solid var(--q-line)}
+.nses>li{border-radius:var(--q-r-md)}
+.nses>li.on{background:var(--q-hover)}
+.nrow{all:unset;cursor:pointer;box-sizing:border-box;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:1px 8px;width:100%;padding:6px 8px;border-radius:var(--q-r-md)}
+.nrow:hover{background:var(--q-hover)}
+.nrow:focus-visible{box-shadow:inset var(--q-focus)}
+.nrow .nt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 14px/20px var(--q-sans)}
+.nses>li.on .nrow .nt{font-weight:500}
+.nrow em{font:400 12px/16px var(--q-mono);font-style:normal;color:var(--q-muted)}
+.nrow small{grid-column:2/4;font:400 12px/16px var(--q-mono);color:var(--q-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nout{list-style:none;margin:0;padding:0 4px 6px 12px}
-.nout button{all:unset;cursor:pointer;box-sizing:border-box;display:flex;align-items:center;gap:6px;width:100%;padding:2px 6px;border-radius:6px;font-size:12.5px}
-.nout button:hover,.nout button.on{background:color-mix(in srgb,var(--c) 12%,transparent)}
-.nout button:focus-visible{outline:2px solid var(--q-accent);outline-offset:-2px}
-.nout i{width:7px;height:7px;border-radius:2px;background:var(--c);flex:none}
+.nout button{all:unset;cursor:pointer;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:100%;min-height:24px;padding:2px 6px;border-radius:var(--q-r-sm);font:400 13px/20px var(--q-sans);color:var(--q-fg)}
+.nout button:hover,.nout button.on{background:color-mix(in srgb,var(--q-fg) 8%,transparent)}
+.nout button.on{font-weight:500}
+.nout button:focus-visible{box-shadow:inset var(--q-focus)}
+.nout i{width:6px;height:6px;border-radius:50%;background:var(--c);flex:none}
 .nout span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.nout em{font:normal 11px var(--q-mono);white-space:nowrap}
-.nfoot{padding:8px 12px;border-top:1px solid var(--q-line);font:11.5px var(--q-mono);color:var(--q-muted)}
-.scrim{display:none}
+.nout em{font:400 12px/16px var(--q-mono);font-style:normal;white-space:nowrap}
+.nfoot{padding:0 8px 4px;font:400 12px/16px var(--q-mono);color:var(--q-muted)}
+.q-sb-foot{display:flex;flex-direction:column;gap:8px}
+@media (max-width:760px){
+  .q-sb{transition:transform .2s,visibility 0s linear .2s}
+  .q-shell:not(.q-open) .q-sb{visibility:hidden}
+  .q-shell.q-open .q-sb{transition:transform .2s,visibility 0s}
+}
 /* The canvas toolbar: the legend and the fold buttons float over the graph. */
-.ovl{position:absolute;top:10px;left:10px;right:10px;z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none}
+.ovl{position:absolute;top:12px;left:12px;right:12px;z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none}
 .ovl>*{pointer-events:auto}
-.ovl .legend{background:var(--q-surface);border:1px solid var(--q-line);border-radius:8px;padding:4px 10px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
-.ovl .tools{margin-left:auto;display:flex;gap:6px}
-.btn{all:unset;cursor:pointer;border:1px solid var(--q-line-2);background:var(--q-surface);border-radius:7px;padding:3px 10px;font:600 12.5px var(--q-sans);color:var(--q-fg-2);white-space:nowrap}
-.btn:hover{background:var(--q-sunken);color:var(--q-fg)}
-.btn:focus-visible{outline:2px solid var(--q-accent)}
-.btn[disabled]{opacity:.5;cursor:default}
-.btn[aria-pressed="true"]{background:var(--q-fg);color:var(--q-surface);border-color:var(--q-fg)}
-.counts{display:flex;gap:12px;font:12.5px var(--q-mono);color:var(--q-muted);margin-left:auto;flex-wrap:wrap}
-.counts b{color:var(--q-fg);font-weight:700}
+.ovl .tools{margin-left:auto;display:flex;gap:8px}
+.legend{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;min-height:32px;padding:4px 10px;background:var(--q-surface);border:1px solid var(--q-line);border-radius:var(--q-r-md);box-shadow:var(--q-shadow-xs);font:400 12px/16px var(--q-mono);color:var(--q-muted)}
+.legend>span{display:inline-flex;align-items:center;gap:6px}
 #app{height:100%;position:relative}
-.empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--q-muted);font:14px var(--q-mono);text-align:center;padding:24px}
-.qn{background:var(--q-surface);border:1.6px solid var(--k);border-left-width:6px;border-radius:9px;padding:9px 13px;width:268px;color:var(--q-fg);box-shadow:0 1px 2px rgba(0,0,0,.08)}
-.qn .h{display:flex;gap:8px;align-items:baseline;white-space:nowrap;overflow:hidden}
+.empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--q-muted);font:400 14px/1.43 var(--q-sans);text-align:center;padding:24px}
+/* An agent: a small card with a kind icon tile, the state badge in its action slot and a mono stats footer. */
+.qn{display:flex;flex-direction:column;gap:8px;width:284px;padding:10px;background:var(--q-surface);color:var(--q-fg);border:1px solid var(--q-line);border-radius:var(--q-r-xl);box-shadow:var(--q-shadow-sm)}
+.qn .h{display:flex;align-items:center;gap:10px;min-width:0}
 /* The fold button on a card that has uses or child agents. */
-.qn .cv{all:unset;flex:none;align-self:center;display:grid;place-items:center;width:20px;height:20px;margin-left:-4px;border-radius:5px;background:var(--q-sunken);color:var(--q-fg-2);cursor:pointer}
-.qn .cv:hover{background:color-mix(in srgb,var(--k) 18%,var(--q-surface));color:var(--q-fg)}
-.qn .cv:focus-visible{outline:2px solid var(--q-accent)}
+.qn .cv{all:unset;flex:none;display:grid;place-items:center;width:20px;height:20px;margin:0 -4px 0 -4px;border-radius:var(--q-r-sm);color:var(--q-muted);cursor:pointer}
+.qn .cv:hover{background:var(--q-hover);color:var(--q-fg)}
+.qn .cv:focus-visible{box-shadow:var(--q-focus)}
+.qn .tile{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:var(--q-r-md);background:color-mix(in srgb,var(--f) calc(var(--q-kf-tint) + 25%),transparent);color:var(--q-on-kf)}
+.qn .tile svg{width:15px;height:15px}
+.qn .tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.qn .tx b{font:500 14px/20px var(--q-sans);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qn .tx small{font:400 12px/16px var(--q-sans);color:var(--q-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qn .q-badge{flex:none;height:20px;padding:0 6px}
+.qn .s{display:flex;align-items:center;gap:12px;font:500 12px/16px var(--q-mono);white-space:nowrap}
+.qn .s em{font-weight:400;font-style:normal;color:var(--q-muted);margin-left:auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.qn.pending{opacity:.55}
+.qn.sel{border-color:var(--q-ring);box-shadow:var(--q-shadow-sm),var(--q-focus)}
+.qn.running{border-color:var(--q-run)}
+.qn.ask{background:color-mix(in srgb,var(--q-warn-soft) 70%,var(--q-surface));border-color:var(--q-warn-line)}
+/* A use: a skill, MCP server or rule is tinted with its kind's fill; a plain tool stays neutral. */
+.qt{display:flex;align-items:center;gap:8px;height:28px;width:206px;padding:0 10px;background:var(--q-surface);border:1px solid var(--q-line);border-radius:var(--q-r-md);box-shadow:var(--q-shadow-xs);font:400 12px/16px var(--q-mono);color:var(--q-fg)}
+.qt .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qt small{font:400 11px/16px var(--q-mono);color:var(--q-fg-2);opacity:.75}
+.qt em{font-style:normal;color:var(--q-muted);flex:none}
+.qt.ctx{background:color-mix(in srgb,var(--f) var(--q-kf-tint),var(--q-surface));border-color:transparent}
+.qt.ctx em{color:var(--q-fg-2)}
+.qt.sel{border-color:var(--q-ring);box-shadow:var(--q-shadow-xs),var(--q-focus)}
+.qt.hot{border-color:var(--q-run)}
 /* What a folded card hides, as a pill under it. */
-.qs{border:1.4px dashed var(--k);background:color-mix(in srgb,var(--k) 9%,var(--q-surface));border-radius:999px;padding:3px 12px;font:600 12.5px var(--q-mono);color:var(--q-fg-2);white-space:nowrap;cursor:pointer}
-.qs:hover{background:color-mix(in srgb,var(--k) 16%,var(--q-surface))}
+.qs{display:inline-flex;align-items:center;gap:10px;height:28px;padding:0 12px;border:1px dashed var(--q-line-2);border-radius:var(--q-r-pill);background:var(--q-surface);font:400 12px/16px var(--q-mono);color:var(--q-fg-2);white-space:nowrap;cursor:pointer}
+.qs:hover{background:var(--q-hover)}
+.qs>span{display:inline-flex;align-items:center;gap:6px}
 .qs .w{color:var(--q-warn)}
-.qs .r{color:var(--q-accent)}
+.qs .r{color:var(--q-run)}
 .qs .d{color:var(--q-ok)}
-.qn .h b{font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis}
-.qn .h span{font:12px var(--q-mono);color:var(--q-muted)}
-.qn .h i{font:normal 12px var(--q-mono);color:var(--q-muted);margin-left:auto}
-.qn .t{margin-top:1px;font:13px var(--q-sans);color:var(--q-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.qn .s{display:flex;justify-content:space-between;gap:10px;margin-top:4px;font:600 12.5px var(--q-mono)}
-.qn .s em{font-style:normal;font-weight:400;color:var(--q-muted);flex:none;white-space:nowrap}
-.qn .s span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.qn.pending{opacity:.5}
-.qn.ask{background:var(--q-warn-soft);border-color:var(--q-warn)}
-.qn.running{box-shadow:0 0 0 4px color-mix(in srgb,var(--k) 20%,transparent)}
-.qn.sel{outline:2px solid var(--k);outline-offset:3px}
-.qt{background:color-mix(in srgb,var(--c) 10%,var(--q-surface));border:1.4px solid var(--c);border-radius:7px;padding:3px 10px;width:206px;font:600 13px var(--q-mono);color:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.qt small{font:400 11px var(--q-mono);opacity:.75;margin-right:6px;text-transform:uppercase;letter-spacing:.04em}
-.qt.hot{background:var(--c);color:var(--q-surface)}
-/* Context rows (skill, MCP, rule) are drawn heavier; plain tools stay neutral until they run. */
-.qt.ctx{border-width:2px;padding:2.4px 10px}
-.qt.tool{background:var(--q-surface);border:1px solid var(--q-line-2);padding:3.4px 10px;color:var(--q-fg-2);font-weight:500}
-.qt.tool.hot{background:var(--c);border-color:var(--c);color:var(--q-surface)}
 /* The context and tools labels on a card's spine. */
-.qg{font:600 10.5px var(--q-sans);letter-spacing:.08em;text-transform:uppercase;color:var(--q-muted);white-space:nowrap;padding:4px 0 0 4px;pointer-events:none}
-.qh{background:var(--q-sunken);border:1.4px dashed var(--q-muted);border-radius:9px;padding:9px 13px;width:336px;font:13px var(--q-mono);color:var(--q-fg)}
-.qh b{display:block;font:600 14.5px var(--q-sans);margin-bottom:4px}
-.qh b span{font:400 12px var(--q-mono);color:var(--q-muted);margin-left:8px}
-.qh div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.qh i{font-style:normal;font-weight:700;color:var(--c)}
+.qg{font:500 12px/16px var(--q-sans);color:var(--q-muted);white-space:nowrap;padding:4px 0 0 2px;pointer-events:none}
+.qh{width:336px;padding:10px 12px;background:var(--q-sunken);border:1px dashed var(--q-line-2);border-radius:var(--q-r-xl);color:var(--q-fg);font:400 12px/20px var(--q-mono)}
+.qh .hd{display:flex;align-items:baseline;gap:8px;margin-bottom:4px}
+.qh .hd b{font:600 14px/20px var(--q-sans)}
+.qh .hd span{color:var(--q-muted)}
+.qh .ln{display:flex;align-items:center;gap:8px;white-space:nowrap;min-width:0}
+.qh .ln b{font-weight:500;flex:none}
+.qh .ln span{min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--q-fg-2)}
+/* React Flow: the base sheet stays untouched, the kit look is laid over it here. */
 .react-flow__handle{opacity:0;pointer-events:none}
 .react-flow__attribution{display:none}
-.react-flow__controls{box-shadow:var(--q-shadow-1);border:1px solid var(--q-line);border-radius:var(--q-r-md);overflow:hidden}
-.react-flow__controls-button{background:var(--q-surface);border-bottom-color:var(--q-line)}
-.react-flow__controls-button:hover{background:var(--q-sunken)}
-.react-flow__controls-button{width:20px;height:20px;padding:6px}
-.react-flow__controls-button svg{fill:var(--q-fg);max-width:15px;max-height:15px}
-.react-flow__controls-button.tidy svg{fill:none;stroke:var(--q-fg);max-width:17px;max-height:17px}
+.react-flow__controls{box-shadow:var(--q-shadow-sm);border:1px solid var(--q-line);border-radius:var(--q-r-md);overflow:hidden;background:var(--q-raised)}
+.react-flow__controls-button{width:28px;height:28px;padding:0;display:grid;place-items:center;background:var(--q-raised);border:0;border-bottom:1px solid var(--q-line);color:var(--q-fg)}
+.react-flow__controls-button:last-child{border-bottom:0}
+.react-flow__controls-button:hover{background:var(--q-hover)}
+.react-flow__controls-button:focus-visible{outline:none;box-shadow:inset var(--q-focus)}
+.react-flow__controls-button svg{fill:var(--q-fg);width:14px;height:14px;max-width:14px;max-height:14px}
+.react-flow__controls-button.tidy svg{fill:none;stroke:var(--q-fg)}
 .react-flow__controls-button.tidy:disabled svg{opacity:.4}
-.react-flow__minimap{background:var(--q-surface);border:1px solid var(--q-line)}
+.react-flow__minimap{background:var(--q-raised);border:1px solid var(--q-line);border-radius:var(--q-r-md);box-shadow:var(--q-shadow-sm);overflow:hidden}
 .react-flow__minimap-mask{fill:color-mix(in srgb,var(--q-bg) 70%,transparent)}
 .react-flow__edge.selected .react-flow__edge-path,.react-flow__edge:focus-visible .react-flow__edge-path{stroke:var(--q-accent)}
 .react-flow__selection,.react-flow__nodesselection-rect{background:var(--q-accent-soft);border:1px dotted var(--q-accent-line)}
-.qt.sel{outline:2px solid var(--c);outline-offset:2px}
 /* The canvas and, while a node is selected, the detail sidebar on its right (a bottom sheet on narrow screens). */
 .row{display:flex;height:100%}
 .canvas{flex:1;min-width:0;min-height:0;position:relative}
-.side{width:var(--side-w,400px);flex:none;position:relative;border-left:1px solid var(--q-line);background:var(--q-surface);display:flex;min-width:0}
-.side .scroll{flex:1;min-width:0;overflow:auto;padding:0 16px 28px;font:14px/1.5 var(--q-sans)}
-/* Drag the left edge to resize; double-click it (or the ⤢ button) to toggle wide. */
+.side{width:var(--side-w,400px);flex:none;position:relative;border-left:1px solid var(--q-line);background:var(--q-bg);display:flex;min-width:0}
+.side .scroll{flex:1;min-width:0;overflow:auto;padding:0 16px 24px;font:400 14px/1.5 var(--q-sans)}
+/* Drag the left edge to resize; double-click it (or the expand button) to toggle wide. */
 .grip{position:absolute;left:-4px;top:0;bottom:0;width:8px;cursor:col-resize;z-index:5;touch-action:none}
 .grip::after{content:"";position:absolute;left:3px;top:0;bottom:0;width:2px;background:transparent;transition:background .15s}
 .grip:hover::after,.grip:focus-visible::after,.side.drag .grip::after{background:var(--q-accent)}
 .grip:focus-visible{outline:none}
 .side.drag{user-select:none}
-/* Narrow screens: the sidebar is a bottom sheet that starts as a peek (⤢ makes it taller), no minimap, a one-line scrolling header. */
+/* Narrow screens: the sidebar is a bottom sheet that starts as a peek (the expand button makes it taller), no minimap. */
 @media (max-width:760px){
   .row{flex-direction:column}
   .side{width:auto;height:35vh;max-height:35vh;display:block;overflow:auto;border-left:0;border-top:1px solid var(--q-line)}
   .side.tall{height:70vh;max-height:70vh}
   .grip{display:none}
   .react-flow__minimap{display:none}
-  header{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;gap:10px 14px}
-  header>*{flex:none}
-  .legend,.counts{flex-wrap:nowrap}
-  .counts{margin-left:0}
-  .nav{position:fixed;top:0;bottom:0;left:0;z-index:30;width:min(86vw,300px);box-shadow:0 8px 32px rgba(0,0,0,.25)}
-  .scrim{display:block;position:fixed;inset:0;z-index:29;background:rgba(0,0,0,.3)}
   .ovl .legend{display:none}
-  .stitle{max-width:60vw}
 }
 /* The header stays put while the detail scrolls under it. */
-.side .top{position:sticky;top:0;z-index:2;display:flex;align-items:flex-start;gap:4px;margin:0 -16px;padding:12px 10px 10px 16px;background:var(--q-surface);border-bottom:1px solid var(--q-line)}
+.side .top{position:sticky;top:0;z-index:2;display:flex;align-items:flex-start;gap:4px;margin:0 -16px;padding:16px 12px 12px 16px;background:var(--q-bg);border-bottom:1px solid var(--q-line)}
 .side .ttl{flex:1;min-width:0}
-.side .ttl>b{display:block;font:600 17px/1.3 var(--q-sans);overflow-wrap:anywhere}
-.side .meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:5px}
-.side .meta .chip{margin-top:0}
-.pill{display:inline-block;max-width:100%;font:600 12.5px/1.6 var(--q-sans);color:var(--c);background:color-mix(in srgb,var(--c) 12%,transparent);border-radius:999px;padding:0 9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.side .x{all:unset;flex:none;display:grid;place-items:center;width:28px;height:28px;cursor:pointer;color:var(--q-muted);font:17px/1 var(--q-sans);border-radius:6px}
-.side .x:hover{background:var(--q-sunken);color:var(--q-fg)}
-.side .x:focus-visible{outline:2px solid var(--q-accent)}
-.side h3{font:600 12px var(--q-sans);text-transform:uppercase;letter-spacing:.06em;color:var(--q-muted);margin:18px 0 6px;padding-top:14px;border-top:1px solid var(--q-line)}
+.side .ttl>b{display:block;font:600 16px/24px var(--q-sans);overflow-wrap:anywhere}
+.side .meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.side .top .q-btn{flex:none}
+.side .pin[aria-pressed="true"]{color:var(--q-accent)}
+.side h3{display:flex;align-items:center;gap:8px;font:500 12px/16px var(--q-sans);color:var(--q-muted);margin:20px 0 6px;padding-top:16px;border-top:1px solid var(--q-line)}
+.side h3 em{font:400 12px/16px var(--q-mono);font-style:normal}
 .side .top+h3{border-top:0;padding-top:0}
-.chip{display:inline-block;font:600 12px var(--q-mono);color:var(--c);border:1px solid var(--c);border-radius:999px;padding:0 7px;margin-top:3px;background:color-mix(in srgb,var(--c) 10%,var(--q-surface));white-space:nowrap}
-.kv{display:grid;grid-template-columns:76px 1fr;gap:4px 10px;margin-top:12px}
-.kv>span{color:var(--q-muted);font-size:13.5px}
-.kv>div{min-width:0;overflow-wrap:anywhere;font:13.5px/1.5 var(--q-mono)}
+.kv{display:grid;grid-template-columns:84px 1fr;gap:6px 12px;margin-top:16px}
+.kv>span{color:var(--q-muted);font-size:13px}
+.kv>div{min-width:0;overflow-wrap:anywhere;font:400 13px/20px var(--q-mono)}
 /* Time, tokens and calls as three tiles under the header. */
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
-.stats>div{background:var(--q-sunken);border:1px solid var(--q-line);border-radius:8px;padding:6px 10px;min-width:0}
-.stats span{display:block;font:600 11px var(--q-sans);text-transform:uppercase;letter-spacing:.06em;color:var(--q-muted)}
-.stats b{display:block;font:600 16px/1.4 var(--q-mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.task{margin:12px 0 0;padding:6px 10px;border-left:3px solid var(--c);background:var(--q-sunken);border-radius:0 6px 6px 0;overflow-wrap:anywhere;white-space:pre-wrap}
-/* A child agent: dot, name and status on one line, its task under them. */
-.kid{all:unset;box-sizing:border-box;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 8px;width:100%;cursor:pointer;padding:5px 6px;border-radius:6px}
-.kid:hover{background:var(--q-sunken)}
-.kid:focus-visible{outline:2px solid var(--q-accent);outline-offset:-2px}
-.kid>i{width:8px;height:8px;border-radius:50%;background:var(--c)}
-.kid>b{font:600 14px var(--q-sans);color:var(--c);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.kid>em{font:600 12.5px var(--q-sans);font-style:normal;white-space:nowrap}
-.kid>small{grid-column:2/4;font-size:13px;color:var(--q-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lnk{all:unset;cursor:pointer;color:var(--c,var(--q-fg));overflow-wrap:anywhere}
-.lnk:hover{text-decoration:underline}
-.lnk:focus-visible,.bar:focus-visible,.call .r:focus-visible{outline:2px solid var(--q-accent);outline-offset:1px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}
+.stats>div{background:var(--q-surface);border:1px solid var(--q-line);border-radius:var(--q-r-lg);box-shadow:var(--q-shadow-xs);padding:10px 12px;min-width:0}
+.stats span{display:block;font:400 12px/16px var(--q-sans);color:var(--q-muted)}
+.stats b{display:block;font:600 18px/28px var(--q-mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stats .bad b{color:var(--q-bad)}
+.task{margin:16px 0 0;padding:8px 12px;border:1px solid var(--q-line);border-left:3px solid var(--c);background:var(--q-sunken);border-radius:var(--q-r-md);overflow-wrap:anywhere;white-space:pre-wrap}
+/* A child agent: dot, name and state on one line, its task under them. */
+.kid{all:unset;box-sizing:border-box;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 8px;width:100%;cursor:pointer;padding:6px 8px;border-radius:var(--q-r-md)}
+.kid:hover{background:var(--q-hover)}
+.kid:focus-visible{box-shadow:inset var(--q-focus)}
+.kid>i{width:6px;height:6px;border-radius:50%;background:var(--c)}
+.kid>b{font:500 14px/20px var(--q-sans);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kid>small{grid-column:2/4;font-size:12px;line-height:16px;color:var(--q-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lnk{all:unset;cursor:pointer;color:var(--q-accent);overflow-wrap:anywhere}
+.lnk:hover{text-decoration:underline;text-underline-offset:4px}
+.lnk:focus-visible,.bar:focus-visible,.call .r:focus-visible{box-shadow:var(--q-focus)}
 .list{margin:0;padding:0;list-style:none}
-.list li{padding:2px 0;overflow-wrap:anywhere;font:13.5px var(--q-mono)}
+.list li{padding:2px 0;overflow-wrap:anywhere;font:400 13px/20px var(--q-mono)}
 /* A use: the name gets the room, the bars line up in one column. */
-.bar{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) 28% auto;align-items:center;gap:10px;width:100%;cursor:pointer;padding:4px 6px;border-radius:6px;font:13.5px var(--q-mono)}
-.bar:hover,.bar.on{background:var(--q-sunken)}
-.bar .l{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--c)}
-.bar .t{height:7px;background:color-mix(in srgb,var(--q-line) 70%,transparent);border-radius:4px;overflow:hidden}
-.bar .t i{display:block;height:100%;background:var(--c);border-radius:4px}
-.bar em{font-style:normal;color:var(--q-muted);min-width:28px;text-align:right}
-.note{color:var(--q-muted);font-style:italic;margin:6px 0}
-pre.txt{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0;max-height:280px;overflow:auto;background:var(--q-sunken);border:1px solid var(--q-line);border-radius:6px;padding:7px 9px;font:12.5px/1.5 var(--q-mono)}
-details.fold{margin-top:6px}
-details.fold summary{cursor:pointer;color:var(--q-muted);font:600 12px var(--q-sans);text-transform:uppercase;letter-spacing:.06em;padding:3px 0}
+.bar{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) 28% auto;align-items:center;gap:12px;width:100%;cursor:pointer;padding:6px 8px;border-radius:var(--q-r-md);font:400 13px/20px var(--q-mono);color:var(--q-fg)}
+.bar:hover,.bar.on{background:var(--q-hover)}
+.bar .l{display:flex;align-items:center;gap:8px;min-width:0}
+.bar .l i{width:6px;height:6px;border-radius:50%;background:var(--c);flex:none}
+.bar.on .l i{background:var(--q-run)}
+.bar .l span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar .t{height:6px;background:color-mix(in srgb,var(--q-fg) 8%,transparent);border-radius:var(--q-r-pill);overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--c);border-radius:var(--q-r-pill)}
+.bar em{font-style:normal;font-size:12px;color:var(--q-muted);min-width:28px;text-align:right}
+.note{color:var(--q-muted);margin:6px 0;font-size:13px}
+pre.txt{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0;max-height:280px;overflow:auto;background:var(--q-sunken);border:1px solid var(--q-line);border-radius:var(--q-r-md);padding:8px 12px;font:400 12px/1.5 var(--q-mono)}
+details.fold{margin-top:8px}
+details.fold summary{cursor:pointer;color:var(--q-muted);font:500 12px/16px var(--q-sans);padding:4px 0}
+details.fold summary em{font:400 12px/16px var(--q-mono);font-style:normal;margin-left:8px}
 details.fold summary:hover{color:var(--q-fg)}
-details.fold.sec{margin:18px 0 0;padding-top:12px;border-top:1px solid var(--q-line)}
+details.fold.sec{margin:20px 0 0;padding-top:12px;border-top:1px solid var(--q-line)}
 details.fold.sec[open]>summary{margin-bottom:6px}
 /* Markdown preview of prompts and results: sanitized HTML, the raw text one click away. */
 .mdwrap{position:relative;margin:4px 0}
-.mdwrap .mode{position:absolute;top:4px;right:6px;z-index:1;display:inline-flex;overflow:hidden;font:600 11px var(--q-mono);background:var(--q-surface);border:1px solid var(--q-line);border-radius:4px}
-.mdwrap .mode button{all:unset;cursor:pointer;color:var(--q-muted);padding:0 6px}
-.mdwrap .mode button+button{border-left:1px solid var(--q-line)}
-.mdwrap .mode button:hover{color:var(--q-fg)}
-.mdwrap .mode button[aria-pressed="true"]{background:var(--q-fg);color:var(--q-surface);cursor:default}
-.mdwrap .mode button:focus-visible{outline:2px solid var(--q-accent);outline-offset:-2px}
-.mdwrap pre.txt{margin:0;padding-right:76px}
-.md{max-height:420px;overflow:auto;background:var(--q-sunken);border:1px solid var(--q-line);border-radius:6px;padding:8px 80px 8px 12px;font:14px/1.6 var(--q-sans);overflow-wrap:anywhere}
+.mdwrap .mode{position:absolute;top:6px;right:6px;z-index:1;height:24px;padding:2px;background:color-mix(in srgb,var(--q-fg) 8%,transparent)}
+.mdwrap .mode>button{padding:0 8px;font-size:12px;border-radius:var(--q-r-sm)}
+.mdwrap pre.txt{margin:0;padding-right:84px}
+.md{max-height:420px;overflow:auto;background:var(--q-sunken);border:1px solid var(--q-line);border-radius:var(--q-r-md);padding:8px 84px 8px 12px;font:400 14px/1.6 var(--q-sans);overflow-wrap:anywhere}
 .md>:first-child{margin-top:0}.md>:last-child{margin-bottom:0}
-.md h1,.md h2,.md h3,.md h4,.md h5,.md h6{font:600 14.5px/1.35 var(--q-sans);margin:12px 0 4px;color:var(--q-fg);text-transform:none;letter-spacing:0}
+.md h1,.md h2,.md h3,.md h4,.md h5,.md h6{font:600 14px/1.35 var(--q-sans);margin:12px 0 4px;color:var(--q-fg);text-transform:none;letter-spacing:0;display:block;border:0;padding:0}
 .md h1{font-size:17px}.md h2{font-size:16px}.md h3{font-size:15px}
 .md p,.md ul,.md ol,.md blockquote,.md table,.md pre{margin:6px 0}
 .md ul,.md ol{padding-left:20px}
 .md li{margin:1px 0}
-.md code{font:12.5px var(--q-mono);background:var(--q-surface);border:1px solid var(--q-line);border-radius:4px;padding:0 4px}
-.md pre{background:var(--q-surface);border:1px solid var(--q-line);border-radius:5px;padding:6px 8px;overflow:auto;white-space:pre}
+.md code{font:400 12px var(--q-mono);background:var(--q-surface);border:1px solid var(--q-line);border-radius:var(--q-r-xs);padding:0 4px}
+.md pre{background:var(--q-surface);border:1px solid var(--q-line);border-radius:var(--q-r-sm);padding:6px 8px;overflow:auto;white-space:pre}
 .md pre code{border:0;padding:0;background:none}
 .md blockquote{border-left:3px solid var(--q-line);padding-left:10px;color:var(--q-muted)}
 .md table{border-collapse:collapse;display:block;overflow-x:auto;font-size:13px}
 .md th,.md td{border:1px solid var(--q-line);padding:2px 6px;text-align:left}
-.md th{background:var(--q-surface)}
+.md th{background:var(--q-surface);font-weight:500}
 .md a{color:var(--q-accent)}
 .md hr{border:0;border-top:1px solid var(--q-line);margin:10px 0}
 .md img{max-width:100%}
-.side .x[aria-pressed="true"].pin{color:var(--q-accent)}
 .call{border-top:1px solid var(--q-line)}
-.call .r{display:flex;gap:8px;align-items:baseline;padding:6px 4px;cursor:pointer;font:13.5px var(--q-mono);border-radius:4px}
-.call .r:hover{background:var(--q-sunken)}
+.call .r{display:flex;gap:8px;align-items:center;padding:6px 8px;cursor:pointer;font:400 13px/20px var(--q-mono);border-radius:var(--q-r-sm)}
+.call .r:hover{background:var(--q-hover)}
 .call .r .tm{color:var(--q-muted);flex:none;font-size:12px}
-.call .r .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.call .r .n small{color:var(--q-muted);margin-left:6px;font-size:12.5px}
-.call .r .d{color:var(--q-muted);flex:none;font-size:12.5px}
-.call .r .go{all:unset;cursor:pointer;flex:none;color:var(--c,var(--q-accent));font-size:12.5px}
-.call .r .go:hover{text-decoration:underline}
-.call .r .go:focus-visible{outline:2px solid var(--q-accent);outline-offset:1px}
+.call .r .n{flex:1;min-width:0;display:flex;align-items:center;gap:8px}
+.call .r .nt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.call .r .n small{color:var(--q-muted);margin-left:6px;font-size:12px}
+.call .r .d{color:var(--q-muted);flex:none;font-size:12px}
+.call .r .go{all:unset;cursor:pointer;flex:none;color:var(--q-accent);font-size:12px}
+.call .r .go:hover{text-decoration:underline;text-underline-offset:4px}
+.call .r .go:focus-visible{box-shadow:var(--q-focus)}
 .spawned{margin:4px 0;color:var(--q-muted)}
-.call .body{padding:0 2px 8px}
-.call .body h4{margin:8px 0 2px;font:600 11.5px var(--q-sans);color:var(--q-muted);text-transform:uppercase;letter-spacing:.06em}
-.ok{color:var(--q-ok)} .bad{color:var(--q-bad)} .run{color:var(--q-accent)}
+.call .body{padding:0 4px 8px}
+.call .body h4{display:flex;align-items:center;gap:8px;margin:8px 0 4px;font:500 12px/16px var(--q-sans);color:var(--q-muted)}
+.ok{color:var(--q-ok)} .bad{color:var(--q-bad)} .run{color:var(--q-run)}
 .call.err>.r{background:color-mix(in srgb,var(--q-bad) 8%,transparent)}
-.call .body h4{display:flex;align-items:center;gap:8px}
-.copy{all:unset;cursor:pointer;margin-left:auto;font:600 11px var(--q-mono);color:var(--q-muted);border:1px solid var(--q-line);border-radius:4px;padding:0 7px;text-transform:none;letter-spacing:0}
-.copy:hover{color:var(--q-fg)}
-.copy:focus-visible{outline:2px solid var(--q-accent)}
-.cbar{display:flex;align-items:center;gap:8px;margin:2px 0 6px;font-size:12.5px}
-.stats .bad b{color:var(--q-bad)}
+.call.focus>.r{background:color-mix(in srgb,var(--q-accent) 12%,transparent)}
+.copy{margin-left:auto}
+.cbar{display:flex;align-items:center;gap:8px;margin:4px 0 8px;font-size:13px}
 /* Token breakdown, the calls running now, and one bar per call of a use. */
-.tokbar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--q-sunken);margin-top:12px}
+.tokbar{display:flex;gap:1px;height:8px;border-radius:var(--q-r-pill);overflow:hidden;background:var(--q-sunken);margin-top:12px}
 .tokbar i{display:block;height:100%}
-.tokl{display:flex;flex-wrap:wrap;gap:3px 14px;margin-top:6px;font-size:12.5px;color:var(--q-muted)}
-.tokl i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
-.tokl b{color:var(--q-fg);font:600 12.5px var(--q-mono)}
-.tokb .note{margin:4px 0 0;font-size:12px}
-.now{margin-top:12px;border:1px solid var(--q-accent-line);background:var(--q-accent-soft);border-radius:8px;padding:7px 10px}
-.now>b{display:block;font:700 11px var(--q-sans);text-transform:uppercase;letter-spacing:.06em;color:var(--q-accent)}
-.nowr{display:flex;gap:8px;align-items:baseline;font:13px var(--q-mono)}
-.nowr small{flex:1;min-width:0;color:var(--q-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.nowr em{font-style:normal;color:var(--q-accent)}
-.spark{display:flex;align-items:flex-end;gap:2px;height:42px;margin-top:10px;padding-bottom:1px;border-bottom:1px solid var(--q-line)}
+.tokl{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px;font-size:12px;color:var(--q-muted)}
+.tokl i{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:6px}
+.tokl b{color:var(--q-fg);font:500 12px var(--q-mono)}
+.tokb .note{margin:6px 0 0;font-size:12px}
+.now{margin-top:12px;border:1px solid var(--q-run-line);background:var(--q-run-soft);border-radius:var(--q-r-lg);padding:8px 12px}
+.now.ask{border-color:var(--q-warn-line);background:var(--q-warn-soft)}
+.now>b{display:flex;align-items:center;gap:8px;font:500 12px/16px var(--q-sans);color:var(--q-run);margin-bottom:2px}
+.now.ask>b{color:var(--q-warn)}
+.nowr{display:flex;gap:8px;align-items:center;font:400 12px/20px var(--q-mono)}
+.nowr small{flex:1;min-width:0;color:var(--q-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.nowr em{font-style:normal;color:var(--q-run)}
+.now.ask .nowr em{color:var(--q-warn)}
+.spark{display:flex;align-items:flex-end;gap:2px;height:42px;margin-top:12px;padding-bottom:1px;border-bottom:1px solid var(--q-line)}
 .spark i{flex:1;min-width:2px;max-width:14px;background:var(--q-k-tool);opacity:.55;border-radius:2px 2px 0 0}
 .spark i.bad{background:var(--q-bad);opacity:1}
-.legend{display:flex;gap:10px;font:12px var(--q-mono);color:var(--q-muted);flex-wrap:wrap}
-.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;background:var(--c)}
-.call.focus>.r{background:color-mix(in srgb,var(--q-accent) 12%,transparent)}
-/* All | Working switch in the header. */
-.seg{display:inline-flex;border:1px solid var(--q-line);border-radius:7px;overflow:hidden}
-.seg button{all:unset;cursor:pointer;font:600 13px var(--q-mono);padding:4px 11px;color:var(--q-muted)}
-.seg button+button{border-left:1px solid var(--q-line)}
-.seg button[aria-pressed="true"]{background:var(--q-fg);color:var(--q-surface)}
-.seg button:focus-visible{outline:2px solid var(--q-accent);outline-offset:-2px}
 </style>
 </head>
 <body>
@@ -329,26 +296,57 @@ details.fold.sec[open]>summary{margin-bottom:6px}
 
   const KIND = { main: '--q-k-main', subagent: '--q-k-sub', teammate: '--q-k-team', workflow: '--q-k-run' }
   const kvar = k => 'var(' + (KIND[k] || '--q-muted') + ')'
+  /** The pastel fill of a kind ink (--q-k-x gives --q-kf-x), for icon tiles and context chips. */
+  const fillOf = v => v.replace('--q-k-', '--q-kf-')
+  const ICONS = {
+    bot: '<path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/>',
+    users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+    flow: '<rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/>',
+    graph: '<rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3M12 12V8"/>',
+    loader: '<path d="M21 12a9 9 0 1 1-6.219-8.56"/>',
+    check: '<path d="M20 6 9 17l-5-5"/>',
+    x: '<path d="M18 6 6 18M6 6l12 12"/>',
+    search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+    panel: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>',
+    chevL: '<path d="m15 18-6-6 6-6"/>',
+    chevR: '<path d="m9 18 6-6-6-6"/>',
+    maximize: '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
+    minimize: '<path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/>',
+    pin: '<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
+    copy: '<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+  }
+  /** A lucide-style icon from ICONS (static markup, never user text); the kit sizes it inside buttons and badges. */
+  const icon = (name, props) => h('svg', { viewBox: '0 0 24 24', width: 16, height: 16, fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true, dangerouslySetInnerHTML: { __html: ICONS[name] }, ...props })
+  const TONE = { run: 'q-badge-run', ok: 'q-badge-ok', bad: 'q-badge-bad', warn: 'q-badge-warn', muted: 'q-badge-secondary' }
+  /** A state badge: a spinner while running, a check for done, a cross for failed, else the state's mark. */
+  const StateBadge = ({ s, withDetail }) => h('span', { className: 'q-badge ' + TONE[s.tone], title: s.text + (s.detail ? ' ' + s.detail : '') },
+    s.mark === 'run' ? icon('loader', { className: 'q-spin' }) : s.mark === 'ok' ? icon('check') : s.mark === 'bad' ? icon('x') : h('span', { className: 'q-mark q-mark-' + s.mark }),
+    s.text, withDetail && s.detail ? h('span', { className: 'q-mono' }, s.detail) : null)
+  /** A title with its figures after it in the muted mono style: `tool calls` then `latest 20 of 50`. */
+  const sumTitle = (label, ...parts) => { const p = parts.filter(Boolean); return h(React.Fragment, null, label, p.length ? h('em', null, p.join(', ')) : null) }
   const ASK = new Set(['AskUserQuestion', 'ExitPlanMode'])
   const GLOW_MS = 1200
-  const STATUS = { pending: ['· starting', 'var(--q-muted)'], waiting: ['⏸ waiting', 'var(--q-muted)'], idle: ['○ idle', 'var(--q-muted)'], completed: ['✓ done', 'var(--q-ok)'], failed: ['✗ failed', 'var(--q-bad)'], killed: ['■ stopped', 'var(--q-muted)'], lost: ['? lost', 'var(--q-muted)'] }
+  /** A state as { text, color, tone, mark, detail }: tone picks the badge, mark the shape (q-mark-*), detail what it is doing now. */
+  const mkState = (text, color, tone, mark, detail) => ({ text, color, tone, mark, detail })
+  const MUTED = 'var(--q-muted)'
+  const STATUS = { pending: mkState('starting', MUTED, 'muted', 'idle'), waiting: mkState('waiting', MUTED, 'muted', 'wait'), idle: mkState('idle', MUTED, 'muted', 'idle'), completed: mkState('done', 'var(--q-ok)', 'ok', 'ok'), failed: mkState('failed', 'var(--q-bad)', 'bad', 'bad'), killed: mkState('stopped', MUTED, 'muted', 'end'), lost: mkState('lost', MUTED, 'muted', 'end') }
   const fmtTok = n => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(Math.round(n || 0)))
   const fmtTime = ms => { const s = Math.max(0, Math.floor(ms / 1000)); if (s < 60) return s + 's'; const m = Math.floor(s / 60); return m < 60 ? m + 'm' + String(s % 60).padStart(2, '0') : Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0') }
   const shortModel = m => ((/\b(opus|sonnet|haiku|fable)\b/i.exec(m || '') || [])[1] || (m || '').replace(/^claude-/, '').replace(/-\d{8}$/, '')).toLowerCase()
   const since = (a, now) => (a.startedAt > 0 ? fmtTime((a.endedAt ?? now) - a.startedAt) : '')
   // Any ask tool still in flight, not just the latest call (an agent can run tools in parallel).
   const needsYou = a => a.kind !== 'main' && (Array.isArray(a.inFlight) ? a.inFlight.some(c => ASK.has(c.tool)) : !!(a.currentTool && ASK.has(a.currentTool)))
-  /** The sidebar's status for an agent as [text, colour]: a running agent is the accent, one that needs you is the warning. */
-  /** A Workflow run's or phase's status (lib/graph.ts runStatusText): `● 4/6`, `✓ done 6/6`, `· not started`. */
-  const runStatus = a => a.status === 'idle' ? ['· not started', 'var(--q-muted)']
-    : a.status === 'running' ? ['● ' + (a.progress || 'running'), kvar(a.kind)]
-      : [(STATUS[a.status] || [a.status])[0] + (a.progress ? ' ' + a.progress : ''), (STATUS[a.status] || [0, 'var(--q-muted)'])[1]]
+  /** A Workflow run's or phase's state (lib/graph.ts runStatusText); its progress, like `4/6`, is the detail. */
+  const runStatus = a => a.status === 'idle' ? mkState('not started', MUTED, 'muted', 'idle')
+    : a.status === 'running' ? mkState('running', 'var(--q-run)', 'run', 'run', a.progress || '')
+      : { ...(STATUS[a.status] || mkState(a.status, MUTED, 'muted', 'end')), detail: a.progress || '' }
   /** True when an agent's task only repeats its name (a workflow agent is named by its label). */
   const sameAsLabel = a => !!a.description && !!a.label && a.description.startsWith(a.label.replace(/…$/, ''))
-  const statusOf = (a, waiting) => a.kind === 'workflow' ? runStatus(a) : needsYou(a) ? ['⚠ needs you' + (a.currentTool ? ' · ' + a.currentTool : ''), 'var(--q-warn)']
-    : a.status === 'running' ? ['● running' + (a.currentTool || a.progress ? ' · ' + (a.currentTool || a.progress) : ''), 'var(--q-accent)']
-      : a.status === 'idle' && waiting ? ['⏸ ' + waitingText(waiting), 'var(--q-muted)']
-        : STATUS[a.status] || [a.status || '—', 'var(--q-muted)']
+  /** An agent's state: running is blue, one that needs you is the warning. */
+  const statusOf = (a, waiting) => a.kind === 'workflow' ? runStatus(a) : needsYou(a) ? mkState('needs you', 'var(--q-warn)', 'warn', 'needs', a.currentTool || '')
+    : a.status === 'running' ? mkState('running', 'var(--q-run)', 'run', 'run', a.currentTool || a.progress || '')
+      : a.status === 'idle' && waiting ? mkState('waiting', MUTED, 'muted', 'wait', 'on ' + plural(waiting, 'agent'))
+        : STATUS[a.status] || mkState(a.status || 'unknown', MUTED, 'muted', 'end')
   // An agent's uses (lib/graph.ts useOf, agentUses): a tool, `skill:<name>`, `mcp:<server>`, `rule:<path>`.
   const USE_VAR = { tool: 'var(--q-k-tool)', skill: 'var(--q-k-skill)', mcp: 'var(--q-k-mcp)', rule: 'var(--q-k-rule)' }
   const USE_TOKEN = { tool: '--q-k-tool', skill: '--q-k-skill', mcp: '--q-k-mcp', rule: '--q-k-rule' }
@@ -383,14 +381,13 @@ details.fold.sec[open]>summary{margin-bottom:6px}
     tools.forEach(add)
     return { rows, height: y - (ROW - 14) }
   }
-  const useText = u => (u.kind === 'tool' || u.kind === 'mcp' || u.calls > 1) && u.kind !== 'rule' ? u.label + ' ×' + u.calls : u.label
   const harnessLines = hz => {
     const list = xs => (xs.length ? ': ' + xs.join(', ') : '')
     const base = p => p.split(/[\\/]/).pop()
     const hooks = Object.entries(hz.hooks || {})
     return [
       ['rules', 'var(--q-k-rule)', hz.rules.length + list(hz.rules.map(base))],
-      ['hooks', 'var(--q-warn)', hooks.reduce((n, e) => n + e[1], 0) + list(hooks.map(e => e[0] + ' ' + e[1]))],
+      ['hooks', 'var(--q-k-tool)', hooks.reduce((n, e) => n + e[1], 0) + list(hooks.map(e => e[0] + ' ' + e[1]))],
       ['skills', 'var(--q-k-skill)', String(hz.skills)],
       ['mcp', 'var(--q-k-mcp)', hz.mcpServers.length + list(hz.mcpServers)],
       ['agents', 'var(--q-k-sub)', String(hz.agents)],
@@ -417,7 +414,7 @@ details.fold.sec[open]>summary{margin-bottom:6px}
   // the summary of what it hides, and none of its uses or children are placed.
   const COL = 336, ROW = 102, USE_ROW = 33, LABEL_ROW = 24, USE_X = 28, HARNESS_H = 210
   /** Where a card's edges attach: the middle of its title row, so a parent and the child level with it join in one straight line. */
-  const PORT_Y = 21
+  const PORT_Y = 29
   /** Children per parent, in appearance order; `keep` (the Working filter) drops the rest. */
   function kidsMap(g, keep) {
     const kids = new Map()
@@ -485,42 +482,50 @@ details.fold.sec[open]>summary{margin-bottom:6px}
     return out
   }
   const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many || one + 's')
-  /** The summary pill's text parts: `+ 5 agents · 2 phases · 112 calls`, then the live counts on their own. */
+  /** The summary pill's text parts: `+ 5 agents, 2 phases, 112 calls`, then the live counts on their own. */
   const hiddenText = s => [
     s.agents ? plural(s.agents, 'agent') : '',
     s.phases ? plural(s.phases, 'phase') : '',
     !s.agents && s.uses ? plural(s.uses, 'use') : '',
     s.calls ? plural(s.calls, 'call') : '',
-  ].filter(Boolean).join(' · ')
+  ].filter(Boolean).join(', ')
 
   const CHEVRON = open => h('svg', { width: 12, height: 12, viewBox: '0 0 12 12', fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, 'aria-hidden': true }, h('path', { d: open ? 'M3 4.5l3 3 3-3' : 'M4.5 3l3 3-3 3' }))
 
+  const KIND_ICON = { main: 'bot', subagent: 'bot', teammate: 'users', workflow: 'flow' }
   function Agent({ data, selected }) {
     const a = data.a, now = data.now
     const ask = needsYou(a)
-    const st = a.kind === 'workflow' ? runStatus(a) : ask ? ['⚠ needs you', 'var(--q-warn)'] : a.status === 'running' ? ['● ' + (a.currentTool || a.progress || 'running'), kvar(a.kind)]
-      : a.status === 'idle' && data.waiting ? ['⏸ ' + waitingText(data.waiting), 'var(--q-muted)'] : STATUS[a.status] || ['', '']
+    const s = statusOf(a, data.waiting)
     const cls = 'qn ' + a.status + (ask ? ' ask' : '') + (selected ? ' sel' : '')
     const task = sameAsLabel(a) ? '' : firstLine(a.description, 90)
+    const time = since(a, now), tok = tokText(a)
     // The fold button: nodrag so pressing it never drags the card, stopPropagation so it never selects it.
     const fold = data.canFold ? h('button', {
       className: 'cv nodrag', 'aria-expanded': !data.folded, 'aria-label': (data.folded ? 'Expand ' : 'Collapse ') + a.label,
       title: data.folded ? 'Show what it hides' : 'Collapse its agents and uses',
       onClick: e => { e.stopPropagation(); data.onFold(a.id) }, onKeyDown: e => e.stopPropagation(),
     }, CHEVRON(!data.folded)) : null
-    return h('div', { className: cls, style: { '--k': kvar(a.kind) }, role: 'group', 'aria-label': a.kind + ' ' + a.label + ', ' + (ask ? 'needs you' : a.status === 'idle' && data.waiting ? waitingText(data.waiting) : a.status), title: [a.label + ' · ' + (shortModel(a.model) || a.kind), a.description].filter(Boolean).join('\n') },
+    return h('div', { className: cls, style: { '--k': kvar(a.kind), '--f': fillOf(kvar(a.kind)) }, role: 'group', 'aria-label': a.kind + ' ' + a.label + ', ' + (ask ? 'needs you' : a.status === 'idle' && data.waiting ? waitingText(data.waiting) : a.status), title: [a.label + ' (' + (shortModel(a.model) || a.kind) + ')', a.description].filter(Boolean).join('\n') },
       h(RF.Handle, { type: 'target', position: RF.Position.Left, style: { top: PORT_Y } }),
-      h('div', { className: 'h' }, fold, h('b', null, a.label), h('i', null, since(a, now))),
-      task ? h('div', { className: 't' }, task) : null,
-      h('div', { className: 's' }, h('span', { style: { color: st[1] } }, st[0]), h('em', null, [a.status === 'idle' && data.waiting ? '' : shortModel(a.model), tokText(a)].filter(Boolean).join(' · '))),
+      h('div', { className: 'h' }, fold,
+        h('span', { className: 'tile' }, icon(KIND_ICON[a.kind] || 'bot')),
+        h('div', { className: 'tx' }, h('b', null, a.label), h('small', null, task || a.type || a.kind)),
+        h(StateBadge, { s })),
+      h('div', { className: 's' }, h('span', null, time || '—'), tok ? h('span', null, tok) : null, h('em', null, s.detail || shortModel(a.model))),
       h(RF.Handle, { type: 'source', position: RF.Position.Right, id: 'r', style: { top: PORT_Y } }),
       h(RF.Handle, { type: 'source', position: RF.Position.Bottom, id: 'u', style: { left: 14 } }))
   }
   function Use({ data, selected }) {
     const u = data.u
-    return h('div', { className: 'qt ' + (u.kind === 'tool' ? 'tool' : 'ctx') + (u.hot ? ' hot' : '') + (selected ? ' sel' : ''), style: { '--c': USE_VAR[u.kind] }, title: u.key, role: 'group', 'aria-label': u.kind + ' ' + u.label + ', ' + u.calls + (u.calls === 1 ? ' call' : ' calls') },
+    const ctx = u.kind !== 'tool'
+    const counted = (u.kind === 'tool' || u.kind === 'mcp' || u.calls > 1) && u.kind !== 'rule'
+    return h('div', { className: 'qt ' + (ctx ? 'ctx' : 'tool') + (u.hot ? ' hot' : '') + (selected ? ' sel' : ''), style: { '--k': USE_VAR[u.kind], '--f': fillOf(USE_VAR[u.kind]) }, title: u.key, role: 'group', 'aria-label': u.kind + ' ' + u.label + ', ' + u.calls + (u.calls === 1 ? ' call' : ' calls') },
       h(RF.Handle, { type: 'target', position: RF.Position.Left }),
-      u.kind === 'tool' ? null : h('small', null, u.kind), useText(u))
+      u.hot ? h('span', { className: 'q-mark q-mark-run' }) : h('i', { className: 'q-dot' }),
+      ctx ? h('small', null, u.kind) : null,
+      h('span', { className: 'n' }, u.label),
+      counted ? h('em', null, '×' + u.calls) : null)
   }
   /** A label on a card's spine: `context 4` above the context rows, `tools 27 calls` above the tools. */
   const Group = ({ data }) => h('div', { className: 'qg' }, data.text)
@@ -529,15 +534,16 @@ details.fold.sec[open]>summary{margin-bottom:6px}
     const s = data.s
     return h('div', { className: 'qs', style: { '--k': data.color }, role: 'button', 'aria-label': 'Expand ' + data.label + ': ' + hiddenText(s), title: 'Click to expand' },
       h(RF.Handle, { type: 'target', position: RF.Position.Left }),
+      h('i', { className: 'q-dot' }),
       h('span', null, '+ ' + (hiddenText(s) || 'hidden')),
-      s.needs ? h('span', { className: 'w' }, ' · ⚠ ' + s.needs + ' need you') : null,
-      s.running ? h('span', { className: 'r' }, ' · ● ' + s.running + ' running') : null,
-      !s.needs && !s.running && s.agents ? h('span', { className: 'd' }, ' · ✓ all done') : null)
+      s.needs ? h('span', { className: 'w' }, h('span', { className: 'q-mark q-mark-needs' }), s.needs + ' need you') : null,
+      s.running ? h('span', { className: 'r' }, h('span', { className: 'q-mark q-mark-run' }), s.running + ' running') : null,
+      !s.needs && !s.running && s.agents ? h('span', { className: 'd' }, h('span', { className: 'q-mark q-mark-ok' }), 'all done') : null)
   }
   function HarnessCard({ data }) {
     return h('div', { className: 'qh', role: 'group', 'aria-label': 'harness: configured and loaded rules, hooks, skills, MCP servers and agents' },
-      h('b', null, 'harness', h('span', null, 'configured · loaded')),
-      harnessLines(data.harness).map(([name, color, rest]) => h('div', { key: name, title: name + ' ' + rest }, h('i', { style: { '--c': color } }, name), ' ' + rest)))
+      h('div', { className: 'hd' }, h('b', null, 'harness'), h('span', null, 'configured, loaded')),
+      harnessLines(data.harness).map(([name, color, rest]) => h('div', { key: name, className: 'ln', title: name + ' ' + rest }, h('i', { className: 'q-dot', style: { '--k': color } }), h('b', null, name), h('span', null, rest))))
   }
   /** How far right of its parent's card a trunk runs, as the terminal draws it (lib/raster.ts): one trunk per parent. */
   const TRUNK_X = 22, ARROW = 7
@@ -595,11 +601,11 @@ details.fold.sec[open]>summary{margin-bottom:6px}
       const mayFold = canFold(a, kids.get(id))
       const isFolded = mayFold && folded.has(id)
       nodes.push({ id, type: 'agent', position: moved.get(id) || pos.get(id), data: { a, now, waiting: a.status === 'idle' ? liveKids(g, id) : 0, canFold: mayFold, folded: isFolded, onFold } })
-      if (a.parentId && g.agents[a.parentId] && pos.has(a.parentId)) edges.push({ id: a.parentId + '>' + id, source: a.parentId, sourceHandle: 'r', target: id, type: 'flow', data: { active: a.status === 'running', color: kvar(a.kind) } })
+      if (a.parentId && g.agents[a.parentId] && pos.has(a.parentId)) edges.push({ id: a.parentId + '>' + id, source: a.parentId, sourceHandle: 'r', target: id, type: 'flow', data: { active: a.status === 'running', color: 'var(--q-run)' } })
       if (isFolded) {
         const s = hiddenOf(g, id, kids)
-        nodes.push({ id: 'sum:' + id, type: 'sum', parentNode: id, draggable: false, position: pos.get('sum:' + id), data: { owner: id, label: a.label, s, color: s.needs ? 'var(--q-warn)' : s.running ? 'var(--q-accent)' : kvar(a.kind) } })
-        edges.push({ id: id + '>sum', source: id, sourceHandle: 'u', target: 'sum:' + id, type: 'flow', data: { active: s.running + s.needs > 0, color: s.needs ? 'var(--q-warn)' : 'var(--q-accent)', faint: true } })
+        nodes.push({ id: 'sum:' + id, type: 'sum', parentNode: id, draggable: false, position: pos.get('sum:' + id), data: { owner: id, label: a.label, s, color: s.needs ? 'var(--q-warn)' : s.running ? 'var(--q-run)' : kvar(a.kind) } })
+        edges.push({ id: id + '>sum', source: id, sourceHandle: 'u', target: 'sum:' + id, type: 'flow', data: { active: s.running + s.needs > 0, color: s.needs ? 'var(--q-warn)' : 'var(--q-run)', faint: true } })
         continue
       }
       // Each agent's own uses hang under its card, one edge each: two agents on Bash are two nodes.
@@ -607,7 +613,7 @@ details.fold.sec[open]>summary{margin-bottom:6px}
         if (!r.use) { nodes.push({ id: r.id, type: 'grp', parentNode: id, draggable: false, selectable: false, focusable: false, position: pos.get(r.id), data: { text: r.text } }); continue }
         const use = r.use
         nodes.push({ id: r.id, type: 'use', parentNode: id, draggable: false, position: pos.get(r.id), data: { u: use } })
-        edges.push({ id: id + '>' + r.id, source: id, sourceHandle: 'u', target: r.id, type: 'flow', data: { active: use.hot, color: USE_VAR[use.kind], faint: true } })
+        edges.push({ id: id + '>' + r.id, source: id, sourceHandle: 'u', target: r.id, type: 'flow', data: { active: use.hot, color: 'var(--q-run)', faint: true } })
       }
     }
     for (const m of g.messages || []) {
@@ -651,10 +657,10 @@ details.fold.sec[open]>summary{margin-bottom:6px}
   const clock = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleTimeString([], { hour12: false }) }
   const fmtDur = ms => (ms == null ? '' : ms < 1000 ? Math.round(ms) + 'ms' : ms < 60000 ? (ms / 1000).toFixed(1) + 's' : fmtTime(ms))
   const str = v => (typeof v === 'string' ? v : '')
-  /** The call's tool as the graph names its use: `srv · tool` for MCP, the skill name for Skill. */
+  /** The call's tool as the graph names its use: `srv tool` for MCP, the skill name for Skill. */
   const callLabel = c => {
     const m = /^mcp__(.+?)__(.+)$/.exec(c.tool)
-    if (m) return { kind: 'mcp', label: m[1] + ' · ' + m[2] }
+    if (m) return { kind: 'mcp', label: m[1] + ' ' + m[2] }
     if (c.tool === 'Skill' && str((c.input || {}).skill)) return { kind: 'skill', label: c.input.skill }
     return { kind: 'tool', label: c.tool }
   }
@@ -719,7 +725,7 @@ details.fold.sec[open]>summary{margin-bottom:6px}
     const html = React.useMemo(() => (raw ? '' : mdHtml(source == null ? text : source)), [text, source, raw])
     const flip = () => { const v = !raw; setRaw(v); if (md) savePref(MD_KEY, v ? 'raw' : 'md') }
     return h('div', { className: 'mdwrap' },
-      MD_OK ? h('span', { className: 'mode', role: 'group', 'aria-label': 'Display mode' },
+      MD_OK ? h('span', { className: 'mode q-tabs q-tabs-sm', role: 'group', 'aria-label': 'Display mode' },
         h('button', { title: 'Show as markdown', 'aria-pressed': !raw, onClick: () => raw && flip() }, 'md'),
         h('button', { title: 'Show raw text', 'aria-pressed': raw, onClick: () => !raw && flip() }, 'raw')) : null,
       raw ? h('pre', { className: 'txt' + (className ? ' ' + className : '') }, text)
@@ -762,15 +768,17 @@ details.fold.sec[open]>summary{margin-bottom:6px}
   const SideCtx = React.createContext({ wide: false, toggleWide: () => {}, pinned: false, togglePin: () => {} })
   const Head = ({ title, chip, color, status, onClose }) => {
     const { wide, toggleWide, pinned, togglePin } = React.useContext(SideCtx)
+    const kf = color && color.includes('--q-k-') ? fillOf(color) : null
+    const ibtn = (cls, name, props) => h('button', { className: 'q-btn q-btn-ghost q-btn-icon q-btn-xs ' + cls, ...props }, icon(name))
     return h('div', { className: 'top' },
       h('div', { className: 'ttl' },
         h('b', null, title),
         chip || status ? h('div', { className: 'meta' },
-          chip ? h('span', { className: 'chip', style: { '--c': color } }, chip) : null,
-          status ? h('span', { className: 'pill', style: { '--c': status[1] }, title: status[0] }, status[0]) : null) : null),
-      h('button', { className: 'x pin', title: pinned ? 'Unpin: hide the sidebar when nothing is selected' : 'Pin: keep the sidebar open, showing main when nothing is selected', 'aria-label': pinned ? 'Unpin sidebar' : 'Pin sidebar', 'aria-pressed': pinned, onClick: togglePin }, pinned ? '◉' : '○'),
-      h('button', { className: 'x wide', title: wide ? 'Shrink sidebar' : 'Expand sidebar', 'aria-label': wide ? 'Shrink sidebar' : 'Expand sidebar', 'aria-pressed': wide, onClick: toggleWide }, wide ? '⤡' : '⤢'),
-      h('button', { className: 'x', title: 'Close (Esc)', 'aria-label': 'Close', onClick: onClose }, '×'))
+          chip ? h('span', { className: 'q-badge ' + (kf ? 'q-badge-kind' : 'q-badge-secondary'), style: kf ? { '--kf': kf, '--k': color } : null }, kf ? h('i', { className: 'q-dot' }) : null, chip) : null,
+          status ? h(StateBadge, { s: status, withDetail: true }) : null) : null),
+      ibtn('x pin', 'pin', { title: pinned ? 'Unpin: hide the sidebar when nothing is selected' : 'Pin: keep the sidebar open, showing main when nothing is selected', 'aria-label': pinned ? 'Unpin sidebar' : 'Pin sidebar', 'aria-pressed': pinned, onClick: togglePin }),
+      ibtn('x wide', wide ? 'minimize' : 'maximize', { title: wide ? 'Shrink sidebar' : 'Expand sidebar', 'aria-label': wide ? 'Shrink sidebar' : 'Expand sidebar', 'aria-pressed': wide, onClick: toggleWide }),
+      ibtn('x', 'x', { title: 'Close (Esc)', 'aria-label': 'Close', onClick: onClose }))
   }
   const KV = ({ rows }) => h('div', { className: 'kv' }, rows.filter(Boolean).flatMap(r => [h('span', { key: r[0] + 'k' }, r[0]), h('div', { key: r[0] + 'v' }, r[1])]))
   const AgentLink = ({ g, id, onSelect }) => {
@@ -796,7 +804,7 @@ details.fold.sec[open]>summary{margin-bottom:6px}
       e.stopPropagation()
       try { navigator.clipboard.writeText(text).then(() => done(true), () => done(false)) } catch (err) { done(false) }
     }
-    return h('button', { className: 'copy', title: 'Copy to the clipboard', onClick: go }, said || 'copy')
+    return h('button', { className: 'copy q-btn q-btn-ghost q-btn-xs', title: 'Copy to the clipboard', onClick: go }, icon('copy'), said || 'copy')
   }
 
   function Calls({ g, detail, open, toggle, onSelect, empty, focus, errorsOnly }) {
@@ -822,12 +830,11 @@ details.fold.sec[open]>summary{margin-bottom:6px}
       return h('div', { key: c.id, className: 'call' + (c.isError ? ' err' : '') + (focus && focus.id === c.id ? ' focus' : ''), 'data-call': c.id },
         h('div', { className: 'r', role: 'button', tabIndex: 0, 'aria-expanded': isOpen, onClick: () => toggle(c.id), onKeyDown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(c.id) } } },
           h('span', { className: 'tm' }, clock(c.startedAt)),
-          h('span', { className: 'n', style: { color: USE_VAR[lab.kind] } },
-            spawn ? lab.label + ' → ' + (childA ? childA.label : stand || '…') : lab.label,
-            hint ? h('small', null, hint) : null),
+          h('span', { className: 'n' }, h('i', { className: 'q-dot', style: { '--k': USE_VAR[lab.kind] } }),
+            h('span', { className: 'nt' }, spawn ? lab.label + ' → ' + (childA ? childA.label : stand || '…') : lab.label, hint ? h('small', null, hint) : null)),
           childA ? h('button', { className: 'go', style: { '--c': kvar(childA.kind) }, title: 'Open ' + childA.label, onClick: go, onKeyDown: e => e.stopPropagation() }, '→ child') : null,
           h('span', { className: 'd' }, fmtDur(c.durationMs)),
-          running ? h('span', { className: 'run', title: 'running' }, '…') : c.isError ? h('span', { className: 'bad', title: 'error' }, '✗') : h('span', { className: 'ok', title: 'ok' }, '✓')),
+          running ? h('span', { className: 'q-mark q-mark-run', role: 'img', 'aria-label': 'running', title: 'running' }) : c.isError ? h('span', { className: 'q-mark q-mark-bad', role: 'img', 'aria-label': 'error', title: 'error' }) : h('span', { className: 'q-mark q-mark-ok', role: 'img', 'aria-label': 'ok', title: 'ok' })),
         isOpen ? h('div', { className: 'body' },
           h('h4', null, 'input', h(Copy, { text: inputText(c) })), h(CallInput, { c }),
           h('h4', null, 'output', !running && c.output ? h(Copy, { text: c.output }) : null), running ? h('div', { className: 'note' }, 'running…')
@@ -843,7 +850,7 @@ details.fold.sec[open]>summary{margin-bottom:6px}
     if (!n) return null
     return h('div', { className: 'cbar' },
       h('span', { className: 'bad' }, plural(n, 'error')),
-      h('button', { className: 'btn', 'aria-pressed': on, onClick: () => set(!on) }, on ? 'show all calls' : 'errors only'))
+      h('button', { className: 'q-btn q-btn-outline q-btn-xs', 'aria-pressed': on, onClick: () => set(!on) }, on ? 'show all calls' : 'errors only'))
   }
 
   /** An async spawn's launch boilerplate as one line; the raw text stays one click away. */
@@ -889,12 +896,13 @@ details.fold.sec[open]>summary{margin-bottom:6px}
 
   function HarnessDetail({ hz, onClose }) {
     const hooks = Object.entries(hz.hooks || {})
+    const sec = (name, ink, n) => h('h3', null, h('i', { className: 'q-dot', style: { '--k': ink } }), name, h('em', null, String(n)))
     const list = (xs, render) => (xs.length ? h('ul', { className: 'list' }, xs.map((x, i) => h('li', { key: i }, render ? render(x) : x))) : h('div', { className: 'note' }, 'none'))
     return h(React.Fragment, null,
-      h(Head, { title: 'harness', chip: 'configured · loaded', color: 'var(--q-muted)', onClose }),
-      h('h3', { style: { color: 'var(--q-k-rule)' } }, 'rules · ' + hz.rules.length), list(hz.rules, p => h('span', { title: p }, shortPath(hz, p))),
-      h('h3', { style: { color: 'var(--q-warn)' } }, 'hooks · ' + hooks.reduce((n, e) => n + e[1], 0)), list(hooks, e => e[0] + ' × ' + e[1]),
-      h('h3', { style: { color: 'var(--q-k-mcp)' } }, 'mcp servers · ' + hz.mcpServers.length), list(hz.mcpServers),
+      h(Head, { title: 'harness', chip: 'configured, loaded', color: 'var(--q-muted)', onClose }),
+      sec('rules', 'var(--q-k-rule)', hz.rules.length), list(hz.rules, p => h('span', { title: p }, shortPath(hz, p))),
+      sec('hooks', 'var(--q-k-tool)', hooks.reduce((n, e) => n + e[1], 0)), list(hooks, e => e[0] + ' × ' + e[1]),
+      sec('mcp servers', 'var(--q-k-mcp)', hz.mcpServers.length), list(hz.mcpServers),
       h(KV, { rows: [['skills', String(hz.skills)], ['agents', String(hz.agents)]] }))
   }
 
@@ -903,7 +911,7 @@ details.fold.sec[open]>summary{margin-bottom:6px}
 
   /** What an agent's requests read and wrote, from its transcript: input, output, cache writes and cache reads. */
   function TokenBreak({ usage }) {
-    const parts = [['input', usage.input, 'var(--q-accent)'], ['output', usage.output, 'var(--q-k-run)'], ['cache write', usage.cacheCreate, 'var(--q-accent-line)'], ['cache read', usage.cacheRead, 'var(--q-line-2)']]
+    const parts = [['input', usage.input, 'var(--q-k-mcp)'], ['output', usage.output, 'var(--q-k-run)'], ['cache write', usage.cacheCreate, 'var(--q-k-sub)'], ['cache read', usage.cacheRead, 'var(--q-line-2)']]
     const total = parts.reduce((n, p) => n + (p[1] || 0), 0)
     if (!total) return null
     return h('div', { className: 'tokb' },
@@ -920,10 +928,11 @@ details.fold.sec[open]>summary{margin-bottom:6px}
       ? open.map(c => ({ key: c.id, lab: callLabel(c), hint: callHint(c), ran: c.startedAt ? fmtDur(Math.max(0, now - Date.parse(c.startedAt))) : '' }))
       : (a.inFlight || []).map((c, i) => ({ key: i, lab: c.use ? useOf(c.use) : { kind: 'tool', label: c.tool }, hint: '', ran: '' }))
     if (!rows.length) return null
-    return h('div', { className: 'now', role: 'status' },
-      h('b', null, needsYou(a) ? 'waiting for you' : 'now running'),
+    const ask = needsYou(a)
+    return h('div', { className: 'now' + (ask ? ' ask' : ''), role: 'status' },
+      h('b', null, h('span', { className: 'q-mark ' + (ask ? 'q-mark-needs' : 'q-mark-run') }), ask ? 'waiting for you' : 'now running'),
       rows.map(r => h('div', { key: r.key, className: 'nowr' },
-        h('span', { style: { color: USE_VAR[r.lab.kind] } }, r.lab.label), h('small', null, r.hint), h('em', null, r.ran))))
+        h('i', { className: 'q-dot', style: { '--k': USE_VAR[r.lab.kind] } }), h('span', null, r.lab.label), h('small', null, r.hint), h('em', null, r.ran))))
   }
 
   function AgentDetail({ g, a, now, st, open, toggle, onSelect, onClose, focus, live }) {
@@ -947,29 +956,29 @@ details.fold.sec[open]>summary{margin-bottom:6px}
       usage ? h(TokenBreak, { usage }) : null,
       h(KV, { rows: [
         ['type', a.type], ['model', shortModel(a.model) || '—'],
-        a.runId && a.kind !== 'workflow' ? ['run', a.runId + (a.agentIndex ? ' · #' + a.agentIndex : '')] : a.kind === 'workflow' ? ['run', a.runId || a.id] : null,
+        a.runId && a.kind !== 'workflow' ? ['run', a.runId + (a.agentIndex ? ' #' + a.agentIndex : '')] : a.kind === 'workflow' ? ['run', a.runId || a.id] : null,
         a.parentId && g.agents[a.parentId] ? ['parent', h(AgentLink, { g, id: a.parentId, onSelect })] : null,
         d && d.agent && d.agent.startedAt ? ['started', clock(d.agent.startedAt)] : null,
         d && d.agent && d.agent.endedAt && !live ? ['last seen', clock(d.agent.endedAt)] : null,
         file ? ['transcript', h('span', { title: file }, file)] : null,
       ] }),
       a.description ? h('div', { className: 'task', style: { '--c': kvar(a.kind) } }, a.description) : null,
-      uses.length ? h(React.Fragment, null, h('h3', null, 'uses · click one for its calls'),
+      uses.length ? h(React.Fragment, null, h('h3', null, 'uses', h('em', null, 'click one for its calls')),
         uses.map(u => h('button', { key: u.key, className: 'bar' + (u.hot ? ' on' : ''), style: { '--c': USE_VAR[u.kind] }, title: u.key, onClick: () => onSelect('use:' + a.id + ':' + u.key) },
-          h('span', { className: 'l' }, (u.kind === 'tool' ? '' : u.kind + ' ') + u.label),
+          h('span', { className: 'l' }, h('i'), h('span', null, (u.kind === 'tool' ? '' : u.kind + ' ') + u.label)),
           h('span', { className: 't' }, h('i', { style: { width: Math.max(4, (u.calls / max) * 100) + '%' } })),
           h('em', null, '×' + u.calls)))) : null,
-      kids.length ? h(React.Fragment, null, h('h3', null, (kids.every(id => g.agents[id] && g.agents[id].type === 'phase') ? 'phases · ' : 'agents · ') + kids.length),
+      kids.length ? h(React.Fragment, null, h('h3', null, kids.every(id => g.agents[id] && g.agents[id].type === 'phase') ? 'phases' : 'agents', h('em', null, String(kids.length))),
         kids.map(id => {
           const k = g.agents[id], ks = statusOf(k, k.status === 'idle' ? liveKids(g, id) : 0), task = sameAsLabel(k) ? '' : firstLine(k.description, 120)
           return h('button', { key: id, className: 'kid', style: { '--c': kvar(k.kind) }, title: [k.label, k.description].filter(Boolean).join('\n'), onClick: () => onSelect(id) },
-            h('i'), h('b', null, k.label), h('em', { style: { color: ks[1] } }, ks[0]),
+            h('i'), h('b', null, k.label), h(StateBadge, { s: ks }),
             task ? h('small', null, task) : null)
         })) : null,
       h(Fetched, { st }, d => h(React.Fragment, null,
         d.agent && d.agent.prompt ? h('details', { className: 'fold', open: true }, h('summary', null, 'prompt'), h(Md, { text: d.agent.prompt })) : null,
         d.agent && d.agent.result ? h('details', { className: 'fold', open: true }, h('summary', null, 'result'), h(Md, { text: d.agent.result })) : null,
-        h(CallsFold, { focus, title: 'tool calls' + (d.agent && d.agent.toolCalls > (d.calls || []).length ? ' · latest ' + d.calls.length + ' of ' + d.agent.toolCalls : d.calls && d.calls.length ? ' · ' + d.calls.length : '') },
+        h(CallsFold, { focus, title: sumTitle('tool calls', d.agent && d.agent.toolCalls > (d.calls || []).length ? 'latest ' + d.calls.length + ' of ' + d.agent.toolCalls : d.calls && d.calls.length ? String(d.calls.length) : '') },
           h(ErrBar, { calls: d.calls || [], on: errorsOnly, set: setErrorsOnly }),
           h(Calls, { g, detail: d, open, toggle, onSelect, focus, errorsOnly, empty: d.error ? '' : 'no tool calls yet' })))))
   }
@@ -992,7 +1001,7 @@ details.fold.sec[open]>summary{margin-bottom:6px}
         tile('errors' + mark, String(errs), errs ? 'bad' : ''),
         tile('p50' + mark, p50 == null ? '—' : fmtDur(p50))),
       timed.length > 1 ? h('div', { className: 'spark', role: 'img', 'aria-label': 'Duration of each call, oldest first' },
-        [...timed].reverse().map(c => h('i', { key: c.id, className: c.isError ? 'bad' : '', title: clock(c.startedAt) + ' · ' + fmtDur(c.durationMs), style: { height: Math.max(6, (100 * c.durationMs) / max) + '%' } }))) : null,
+        [...timed].reverse().map(c => h('i', { key: c.id, className: c.isError ? 'bad' : '', title: clock(c.startedAt) + ', ' + fmtDur(c.durationMs), style: { height: Math.max(6, (100 * c.durationMs) / max) + '%' } }))) : null,
       partial ? h('div', { className: 'note' }, '* of the latest ' + calls.length + ' calls') : null)
   }
 
@@ -1005,7 +1014,7 @@ details.fold.sec[open]>summary{margin-bottom:6px}
       st.data ? h(UseStats, { u, calls: st.data.calls || [] }) : null,
       h(KV, { rows: [by, ['key', u.key]] }),
       h(Fetched, { st }, d => h(React.Fragment, null,
-        h(CallsFold, { focus, title: 'tool calls · newest first' + (d.calls && d.calls.length ? ' · ' + d.calls.length : '') },
+        h(CallsFold, { focus, title: sumTitle('tool calls', 'newest first', d.calls && d.calls.length ? String(d.calls.length) : '') },
           h(ErrBar, { calls: d.calls || [], on: errorsOnly, set: setErrorsOnly }),
           h(Calls, { g, detail: d, open, toggle, onSelect, focus, errorsOnly, empty: d.error ? '' : 'no calls found' })))))
   }
@@ -1058,7 +1067,7 @@ details.fold.sec[open]>summary{margin-bottom:6px}
     const [drag, setDrag] = React.useState(false)
     const w = clampW(width)
     const [tall, setTall] = React.useState(false)
-    const narrow = window.innerWidth < 760
+    const narrow = window.innerWidth <= 760
     const wide = narrow ? tall : w >= wideW() - 8
     const toggleWide = () => (narrow ? setTall(v => !v) : onResize(wide ? SIDE_W : wideW()))
     const onPointerDown = e => {
@@ -1086,7 +1095,7 @@ details.fold.sec[open]>summary{margin-bottom:6px}
       else if (e.key === 'Enter') { e.preventDefault(); toggleWide() }
     }
     return h('aside', { className: 'side' + (drag ? ' drag' : '') + (narrow && tall ? ' tall' : ''), 'aria-label': 'Node detail', style: { '--side-w': w + 'px' } },
-      h('div', { className: 'grip', role: 'separator', 'aria-orientation': 'vertical', 'aria-label': 'Resize sidebar', 'aria-valuenow': w, 'aria-valuemin': SIDE_MIN, 'aria-valuemax': clampW(Infinity), tabIndex: 0, title: 'Drag to resize · double-click to expand', onPointerDown, onDoubleClick: toggleWide, onKeyDown }),
+      h('div', { className: 'grip', role: 'separator', 'aria-orientation': 'vertical', 'aria-label': 'Resize sidebar', 'aria-valuenow': w, 'aria-valuemin': SIDE_MIN, 'aria-valuemax': clampW(Infinity), tabIndex: 0, title: 'Drag to resize, double-click to expand', onPointerDown, onDoubleClick: toggleWide, onKeyDown }),
       h(SideCtx.Provider, { value: { wide, toggleWide, pinned, togglePin } }, h('div', { className: 'scroll' }, children)))
   }
 
@@ -1095,10 +1104,10 @@ details.fold.sec[open]>summary{margin-bottom:6px}
   const savePref = (k, v) => { try { localStorage.setItem(k, v) } catch (e) { /* private window: the choice resets */ } }
 
   function ViewSwitch({ working, setWorking, hidden }) {
-    const f = (on, label, title) => h('button', { 'aria-pressed': working === on, title, onClick: () => setWorking(on) }, label)
-    return h('span', { className: 'seg', role: 'group', 'aria-label': 'Agents shown' },
+    const f = (on, label, title, extra) => h('button', { 'aria-pressed': working === on, title, onClick: () => setWorking(on) }, label, extra)
+    return h('span', { className: 'q-tabs q-tabs-sm', role: 'group', 'aria-label': 'Agents shown' },
       f(false, 'All', 'Show every agent'),
-      f(true, 'Working' + (working && hidden ? ' · ' + hidden + ' hidden' : ''), 'Show only agents still at work, and the agents above them'))
+      f(true, 'Working', 'Show only agents still at work, and the agents above them', working && hidden ? h('small', null, hidden + ' hidden') : null))
   }
 
   // ---- Sessions: every recent session on this machine (GET /sessions); another one's graph from GET /session ----
@@ -1150,7 +1159,9 @@ details.fold.sec[open]>summary{margin-bottom:6px}
   const baseOf = p => (p || '').split(/[\\/]/).filter(Boolean).pop() || ''
   const tildeOf = p => { const home = ((HOME_RE.exec(p || '') || [])[1]) || ''; return home && p.startsWith(home) ? '~' + p.slice(home.length) : p || '' }
   const HUES = ['--q-k-main', '--q-k-sub', '--q-k-run', '--q-k-skill', '--q-k-mcp', '--q-k-team']
-  const hueOf = s => { let n = 0; for (const ch of s) n = (n * 31 + ch.charCodeAt(0)) >>> 0; return 'var(' + HUES[n % HUES.length] + ')' }
+  const hueOf = s => { let n = 0; for (const ch of s) n = (n * 31 + ch.charCodeAt(0)) >>> 0; return fillOf('var(' + HUES[n % HUES.length] + ')') }
+  const MARK = { running: 'run', needs: 'needs', waiting: 'wait', idle: 'idle', active: 'idle', ended: 'end' }
+  const THEME_KEY = 'q-graph-theme'
   /** The graph's agents depth-first from main, each with its depth, for the outline under the shown session. */
   const outlineOf = g => {
     const kids = kidsMap(g, null), out = [], seen = new Set()
@@ -1160,11 +1171,25 @@ details.fold.sec[open]>summary{margin-bottom:6px}
   }
   const OUTLINE_MAX = 80
 
+  /** System, Light or Dark: sets data-theme on <html> (the head script applies the saved choice before first paint). */
+  function ThemeSwitch({ onChange }) {
+    const [theme, setTheme] = React.useState(() => { const t = loadPref(THEME_KEY, ''); return t === 'light' || t === 'dark' ? t : 'system' })
+    const pick = t => {
+      setTheme(t)
+      const root = document.documentElement
+      if (t === 'system') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t)
+      try { if (t === 'system') localStorage.removeItem(THEME_KEY); else localStorage.setItem(THEME_KEY, t) } catch (e) { /* private window: the choice resets */ }
+      onChange()
+    }
+    const b = (t, label) => h('button', { 'aria-pressed': theme === t, onClick: () => pick(t) }, label)
+    return h('div', { className: 'q-tabs q-tabs-sm q-tabs-full', role: 'group', 'aria-label': 'Theme' }, b('system', 'System'), b('light', 'Light'), b('dark', 'Dark'))
+  }
+
   /**
    * The sessions sidebar: the sessions of the last days grouped by project folder, newest first; a box on
    * top when an agent of this session needs you; under the shown session, its agents as an outline.
    */
-  function Nav({ data, selfId, shownId, selfG, shownG, now, sel, onPick, onAgent, onHide }) {
+  function Nav({ data, selfId, shownId, selfG, shownG, now, sel, onPick, onAgent, onHide, onTheme }) {
     const [q, setQ] = React.useState('')
     const [filter, setFilter] = React.useState('live')
     // Folder groups start collapsed; `folds` keeps only the groups the user opened or closed by hand ({ cwd: open }).
@@ -1193,50 +1218,59 @@ details.fold.sec[open]>summary{margin-bottom:6px}
     const asking = selfG ? selfG.order.map(id => selfG.agents[id]).filter(a => a && needsYou(a)) : []
     const liveCount = list.filter(s => s.self || s.activity === 'active').length
     const outline = shownG ? outlineOf(shownG) : []
-    const chip = (v, label, n) => h('button', { className: 'nchip', 'aria-pressed': filter === v, onClick: () => setFilter(v) }, label, h('small', null, String(n)))
-    return h('nav', { className: 'nav', 'aria-label': 'Sessions' },
-      h('div', { className: 'nbrand' },
-        h('img', { src: 'icon.svg', alt: '' }), h('b', null, 'q-graph'),
-        h('span', { className: 'nlive', title: 'sessions written to in the last 90 seconds' }, liveCount + ' active'),
-        h('button', { className: 'x', 'aria-label': 'Hide sessions', title: 'Hide sessions', onClick: onHide }, '‹')),
-      h('div', { className: 'ntop' },
-        h('label', { className: 'sr', htmlFor: 'nq' }, 'Find a session'),
-        h('input', { id: 'nq', type: 'search', placeholder: 'Find a session, folder or branch…', value: q, onChange: e => setQ(e.target.value) }),
-        h('div', { className: 'nchips', role: 'group', 'aria-label': 'Sessions shown' },
-          chip('all', 'All', list.length), chip('live', 'Live', list.filter(isLive).length))),
-      h('div', { className: 'nlist' },
-        data && data.error ? h('div', { className: 'note' }, data.error) : null,
-        !data ? h('div', { className: 'note' }, 'loading sessions…') : null,
-        asking.length ? h('div', { className: 'nneeds', role: 'status' },
-          h('b', null, 'Needs you · ' + asking.length),
-          asking.map(a => h('button', { key: a.id, onClick: () => { onPick(selfId); onAgent(a.id) } }, h('i'), h('span', null, a.label), h('small', null, a.currentTool || 'asking')))) : null,
-        groups.map(gr => {
-          // Collapsed by default; the group holding the shown session opens, and every group opens while searching.
-          const open = needle ? true : gr.key in folds ? folds[gr.key] : gr.items.some(s => s.id === shownId)
-          return h('section', { key: gr.key, className: 'ngrp' },
-            h('button', { className: 'nghead', 'aria-expanded': open, title: tildeOf(gr.cwd), onClick: () => flip(gr.key, open) },
-              h('span', { className: 'nav-ic', style: { background: hueOf(gr.name) }, 'aria-hidden': true }, gr.name.slice(0, 1).toUpperCase()),
-              h('b', null, gr.name), h('small', null, gr.items[0].branch || ''), h('em', null, String(gr.items.length)), CHEVRON(open)),
-            open ? h('ul', { className: 'nses' }, gr.items.map(s => {
-              const state = stateOf(s), on = s.id === shownId
-              return h('li', { key: s.id, className: on ? 'on' : '' },
-                h('button', { className: 'nrow', 'aria-current': on ? 'true' : null, onClick: () => onPick(s.id), title: s.title },
-                  h('span', { className: 'sd ' + state, 'aria-hidden': true }),
-                  h('span', { className: 'nt' }, s.title),
-                  h('em', null, ago(s.updatedAt, now)),
-                  h('small', null, [s.self ? 'this session' : '', STATE_TEXT[state] || state, s.branch && s.branch !== gr.items[0].branch ? s.branch : ''].filter(Boolean).join(' · '))),
-                on && outline.length ? h('ul', { className: 'nout', 'aria-label': 'Agents of this session' },
-                  outline.slice(0, OUTLINE_MAX).map(({ a, depth }) => {
-                    const ss = statusOf(a, a.status === 'idle' ? liveKids(shownG, a.id) : 0)
-                    return h('li', { key: a.id },
-                      h('button', { className: sel === a.id ? 'on' : '', style: { paddingLeft: 6 + Math.min(depth, 6) * 12, '--c': kvar(a.kind) }, onClick: () => onAgent(a.id), title: a.label },
-                        h('i'), h('span', null, a.label), h('em', { style: { color: ss[1] } }, a.kind === 'workflow' ? a.progress || '' : ss[0].split(' · ')[0])))
-                  }),
-                  outline.length > OUTLINE_MAX ? h('li', { className: 'note' }, '+' + (outline.length - OUTLINE_MAX) + ' more in the graph') : null) : null)
-            })) : null)
-        }),
-        data && !data.error && !groups.length ? h('div', { className: 'note' }, needle ? 'no session matches' : 'no session in the last 7 days') : null),
-      h('div', { className: 'nfoot' }, 'last 7 days · ' + list.length + ' sessions · read from ~/.claude/projects'))
+    const chip = (v, label, n) => h('button', { 'aria-pressed': filter === v, onClick: () => setFilter(v) }, label, h('small', null, String(n)))
+    return h('nav', { className: 'q-sb', 'aria-label': 'Sessions' },
+      h('div', { className: 'q-sb-head' },
+        h('div', { className: 'q-brand' },
+          h('span', { className: 'q-logo' }, h('img', { src: 'icon.svg', alt: '' })),
+          h('div', { className: 'q-brand-tx' }, h('b', null, 'q-harness'), h('small', null, 'q-graph')),
+          h('button', { className: 'q-btn q-btn-ghost q-btn-icon q-btn-xs', 'aria-label': 'Hide sessions', title: 'Hide sessions', onClick: onHide }, icon('chevL')))),
+      h('div', { className: 'q-sb-body' },
+        h('div', { className: 'q-sb-group' },
+          h('div', { className: 'q-sb-label' }, 'Tools'),
+          h('div', { className: 'q-sb-item', 'aria-current': 'page' }, icon('graph'), h('span', { className: 'q-grow' }, 'q-graph'))),
+        h('div', { className: 'q-sb-group nsess' },
+          h('div', { className: 'q-sb-label' }, 'Sessions', h('span', { className: 'q-badge q-badge-secondary q-sb-action', title: 'sessions written to in the last 90 seconds' }, liveCount + ' active')),
+          h('label', { className: 'sr', htmlFor: 'nq' }, 'Find a session'),
+          h('div', { className: 'q-input' }, icon('search'),
+            h('input', { id: 'nq', type: 'search', placeholder: 'Find a session, folder or branch…', value: q, onChange: e => setQ(e.target.value) })),
+          h('div', { className: 'q-tabs q-tabs-sm q-tabs-full', role: 'group', 'aria-label': 'Sessions shown' },
+            chip('all', 'All', list.length), chip('live', 'Live', list.filter(isLive).length))),
+        h('div', { className: 'nlist' },
+          data && data.error ? h('div', { className: 'note' }, data.error) : null,
+          !data ? h('div', { className: 'note' }, 'loading sessions…') : null,
+          asking.length ? h('div', { className: 'nneeds', role: 'status' },
+            h('b', null, h('span', { className: 'q-mark q-mark-needs' }), 'Needs you (' + asking.length + ')'),
+            asking.map(a => h('button', { key: a.id, onClick: () => { onPick(selfId); onAgent(a.id) } }, h('span', { className: 'q-mark q-mark-needs' }), h('span', null, a.label), h('small', null, a.currentTool || 'asking')))) : null,
+          groups.map(gr => {
+            // Collapsed by default; the group holding the shown session opens, and every group opens while searching.
+            const open = needle ? true : gr.key in folds ? folds[gr.key] : gr.items.some(s => s.id === shownId)
+            return h('section', { key: gr.key, className: 'ngrp' },
+              h('button', { className: 'nghead', 'aria-expanded': open, title: tildeOf(gr.cwd), onClick: () => flip(gr.key, open) },
+                h('span', { className: 'nav-ic', style: { '--f': hueOf(gr.name) }, 'aria-hidden': true }, gr.name.slice(0, 1).toUpperCase()),
+                h('b', null, gr.name), h('small', null, gr.items[0].branch || ''), h('em', null, String(gr.items.length)), CHEVRON(open)),
+              open ? h('ul', { className: 'nses' }, gr.items.map(s => {
+                const state = stateOf(s), on = s.id === shownId
+                return h('li', { key: s.id, className: on ? 'on' : '' },
+                  h('button', { className: 'nrow', 'aria-current': on ? 'true' : null, onClick: () => onPick(s.id), title: s.title },
+                    h('span', { className: 'q-mark q-mark-' + (MARK[state] || 'idle'), 'aria-hidden': true }),
+                    h('span', { className: 'nt' }, s.title),
+                    h('em', null, ago(s.updatedAt, now)),
+                    h('small', null, [s.self ? 'this session' : '', STATE_TEXT[state] || state, s.branch && s.branch !== gr.items[0].branch ? s.branch : ''].filter(Boolean).join(', '))),
+                  on && outline.length ? h('ul', { className: 'nout', 'aria-label': 'Agents of this session' },
+                    outline.slice(0, OUTLINE_MAX).map(({ a, depth }) => {
+                      const ss = statusOf(a, a.status === 'idle' ? liveKids(shownG, a.id) : 0)
+                      return h('li', { key: a.id },
+                        h('button', { className: sel === a.id ? 'on' : '', style: { paddingLeft: 6 + Math.min(depth, 6) * 12, '--c': kvar(a.kind) }, onClick: () => onAgent(a.id), title: a.label },
+                          h('i'), h('span', null, a.label), h('em', { style: { color: ss.color } }, a.kind === 'workflow' ? a.progress || '' : ss.text)))
+                    }),
+                    outline.length > OUTLINE_MAX ? h('li', { className: 'note' }, '+' + (outline.length - OUTLINE_MAX) + ' more in the graph') : null) : null)
+              })) : null)
+          }),
+          data && !data.error && !groups.length ? h('div', { className: 'note' }, needle ? 'no session matches' : 'no session in the last 7 days') : null)),
+      h('div', { className: 'q-sb-foot' },
+        h('div', { className: 'nfoot' }, 'last 7 days, ' + list.length + ' sessions, read from ~/.claude/projects'),
+        h(ThemeSwitch, { onChange: onTheme })))
   }
 
   const LEGEND = [['--q-k-main', 'main'], ['--q-k-sub', 'subagent'], ['--q-k-team', 'teammate'], ['--q-k-run', 'workflow'], ['--q-k-tool', 'tool'], ['--q-k-skill', 'skill'], ['--q-k-mcp', 'mcp'], ['--q-k-rule', 'rule']]
@@ -1269,7 +1303,7 @@ details.fold.sec[open]>summary{margin-bottom:6px}
     const foldDone = () => { if (g) setFolded(s => keepFolds(new Set([...s, ...doneFolds(g)]))) }
     const unfoldAll = () => setFolded(keepFolds(new Set()))
     // The sessions sidebar: open by default on a wide window (kept per browser), a drawer on a narrow one.
-    const isNarrow = () => window.innerWidth < 760
+    const isNarrow = () => window.innerWidth <= 760
     const [navOpen, setNavOpen] = React.useState(() => !isNarrow() && loadPref(NAV_KEY, '1') === '1')
     const setNav = v => { setNavOpen(v); if (!isNarrow()) savePref(NAV_KEY, v ? '1' : '0') }
     // Crossing into a narrow window turns the sidebar into a closed drawer; back on a wide one, the saved choice returns.
@@ -1391,13 +1425,18 @@ details.fold.sec[open]>summary{margin-bottom:6px}
       h('span', null, h('b', null, String(all.filter(needsYou).length)), ' need you'),
       g.fromDisk ? null : h('span', { title: noTok ? noTok + ' running agent(s) have not reported tokens yet' : 'all agents, main included' }, h('b', null, fmtTok(tokSum) + (noTok ? '+' : '')), ' tok')) : null
     const badge = sid
-      ? h('span', { className: 'live' + (other && other.active ? '' : ' past'), title: 'Read from this session\'s transcripts on disk; q-graph did not record it live' }, other && other.active ? '● active · from transcripts' : '○ ended · from transcripts')
-      : h('span', { className: 'live' + (conn === 'off' ? ' off' : '') }, conn === 'live' ? '● live' : conn === 'off' ? '● reconnecting (is the session still open?)' : '● connecting')
-    const meta = cur ? [baseOf(cur.cwd), cur.branch, cur.self ? 'this session' : '', cur.startedAt ? 'started ' + ago(cur.startedAt, now) + ' ago' : ''].filter(Boolean).join(' · ') : ''
-    const header = h('header', null,
-      navOpen && !narrow ? null : h('button', { className: 'navbtn', 'aria-label': 'Show sessions', title: 'Show sessions', onClick: () => setNav(true) },
-        h('svg', { width: 16, height: 16, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, 'aria-hidden': true }, h('rect', { x: 2, y: 3, width: 12, height: 10, rx: 2 }), h('path', { d: 'M6 3v10' }))),
-      h('div', { className: 'stitle' }, h('b', { title: cur ? cur.title : '' }, cur ? cur.title : sid ? 'session' : 'this session'), meta ? h('small', { title: cur && tildeOf(cur.cwd) }, meta) : null),
+      ? h('span', { className: 'q-badge ' + (other && other.active ? 'q-badge-ok' : 'q-badge-secondary'), title: 'Read from this session\'s transcripts on disk; q-graph did not record it live' }, h('span', { className: 'q-mark ' + (other && other.active ? 'q-mark-ok' : 'q-mark-end') }), other && other.active ? 'active, from transcripts' : 'ended, from transcripts')
+      : h('span', { className: 'q-badge ' + (conn === 'live' ? 'q-badge-ok' : conn === 'off' ? 'q-badge-bad' : 'q-badge-secondary') }, h('span', { className: 'q-mark ' + (conn === 'live' ? 'q-mark-ok' : conn === 'off' ? 'q-mark-bad' : 'q-mark-end') }), conn === 'live' ? 'live' : conn === 'off' ? 'reconnecting (is the session still open?)' : 'connecting')
+    const meta = cur ? [cur.branch, cur.self ? 'this session' : '', cur.startedAt ? 'started ' + ago(cur.startedAt, now) + ' ago' : ''].filter(Boolean).join(', ') : ''
+    const title = cur ? cur.title : sid ? 'session' : 'this session'
+    const header = h('header', { className: 'q-topbar' },
+      h('button', { className: 'q-btn q-btn-ghost q-btn-icon q-btn-xs', 'aria-label': navOpen ? 'Hide sessions' : 'Show sessions', title: navOpen ? 'Hide sessions' : 'Show sessions', 'aria-expanded': navOpen, onClick: () => (narrow ? setNavOpen(!navOpen) : setNav(!navOpen)) }, icon('panel')),
+      h('span', { className: 'q-sep q-sep-v', 'aria-hidden': true }),
+      h('nav', { className: 'q-crumb', 'aria-label': 'Session' },
+        h('span', { title: cur ? tildeOf(cur.cwd) : '' }, cur ? baseOf(cur.cwd) || 'unknown folder' : 'Sessions'),
+        icon('chevR'),
+        h('span', { className: 'q-cur', title }, title),
+        meta ? h('span', { className: 'meta' }, meta) : null),
       badge,
       g ? h(ViewSwitch, { working, setWorking, hidden }) : null,
       counts)
@@ -1407,10 +1446,10 @@ details.fold.sec[open]>summary{margin-bottom:6px}
     else body = h('div', { className: 'row' },
       h('div', { className: 'canvas', ref: canvas },
         h('div', { className: 'ovl' },
-          h('span', { className: 'legend', 'aria-label': 'Colours' }, LEGEND.map(([v, n]) => h('span', { key: n }, h('i', { style: { '--c': 'var(' + v + ')' } }), n))),
+          h('span', { className: 'legend', 'aria-label': 'Colours' }, LEGEND.map(([v, n]) => h('span', { key: n }, h('i', { className: 'q-dot', style: { '--k': 'var(' + v + ')' } }), n))),
           h('span', { className: 'tools' },
-            h('button', { className: 'btn', title: 'Collapse every branch whose agents are all done', onClick: foldDone }, 'Collapse done'),
-            h('button', { className: 'btn', title: 'Expand every collapsed card', disabled: !folded.size, onClick: unfoldAll }, 'Expand all'))),
+            h('button', { className: 'q-btn q-btn-outline q-btn-sm', title: 'Collapse every branch whose agents are all done', onClick: foldDone }, 'Collapse done'),
+            h('button', { className: 'q-btn q-btn-outline q-btn-sm', title: 'Expand every collapsed card', disabled: !folded.size, onClick: unfoldAll }, 'Expand all'))),
         h(RF.ReactFlow, {
           nodes, edges, nodeTypes, edgeTypes, minZoom: 0.2, maxZoom: 2,
           onInit: inst => { rf.current = inst; setReady(n => n + 1) },
@@ -1426,7 +1465,7 @@ details.fold.sec[open]>summary{margin-bottom:6px}
           onPaneClick: () => setSel(null),
           proOptions: { hideAttribution: true },
         },
-          h(RF.Background, { gap: 22, size: 1.3, color: cssVar('--q-grid') }),
+          h(RF.Background, { gap: 22, size: 1.3, color: cssVar('--q-line-2') }),
           h(RF.Controls, { showInteractive: false },
             // Tidy: drop every manual drag so all cards go back to the tree layout.
             h(RF.ControlButton, { className: 'tidy', title: 'Reset layout: put moved cards back in the tree', 'aria-label': 'Reset layout', disabled: !movedAny, onClick: tidy },
@@ -1435,12 +1474,13 @@ details.fold.sec[open]>summary{margin-bottom:6px}
           h(RF.MiniMap, { pannable: true, zoomable: true, nodeColor: n => n.type === 'grp' ? 'transparent' : cssVar(n.type === 'use' ? USE_TOKEN[n.data.u?.kind] : n.type === 'sum' ? '--q-muted' : KIND[n.data.a?.kind]) || cssVar('--q-muted') }))),
       shown ? h(Sidebar, { g, sid, snap: sid ? other : snap, sel: shown, now, onSelect: setSel, onClose: close, width: sideW, onResize: resize, pinned, togglePin }) : null)
 
-    return h('div', { className: 'shell' },
-      navOpen ? h(Nav, { data: sessions, selfId, shownId: sid || selfId, selfG: snap && snap.graph, shownG: g, now, sel: shown, onPick: choose, onAgent: showAgent, onHide: () => setNav(false) }) : null,
-      navOpen && narrow ? h('div', { className: 'scrim', onClick: () => setNav(false), 'aria-hidden': true }) : null,
-      h('div', { className: 'main' }, header, h('div', { className: 'body' }, body)))
+    // Wide: the sidebar shows or collapses. Narrow: it is a drawer that .q-open slides in, over a scrim.
+    return h('div', { className: 'q-shell' + (narrow && navOpen ? ' q-open' : '') + (!narrow && !navOpen ? ' q-collapsed' : '') },
+      h(Nav, { data: sessions, selfId, shownId: sid || selfId, selfG: snap && snap.graph, shownG: g, now, sel: shown, onPick: choose, onAgent: showAgent, onHide: () => (narrow ? setNavOpen(false) : setNav(false)), onTheme: () => setScheme(n => n + 1) }),
+      h('div', { className: 'q-scrim', onClick: () => setNavOpen(false), 'aria-hidden': true }),
+      h('main', { className: 'q-inset' }, header, h('div', { className: 'body' }, body)))
   }
-  const FRAME_MIN = 0.9, FRAME_PAD = 16, FRAME_TOP = 56, NODE_W = { agent: 268, use: 206, sum: 240, harness: 336 }
+  const FRAME_MIN = 0.9, FRAME_PAD = 16, FRAME_TOP = 56, NODE_W = { agent: 284, use: 206, sum: 240, harness: 336 }
 
   app.innerHTML = ''
   ReactDOM.createRoot(app).render(h(App))

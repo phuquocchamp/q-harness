@@ -56,6 +56,7 @@ const PAGE = ['index.html', 'text/html; charset=utf-8']
 const ASSETS = {
   '/reactflow-base.css': ['reactflow-base.css', 'text/css; charset=utf-8'],
   '/q-theme.css': ['q-theme.css', 'text/css; charset=utf-8'],
+  '/q-kit.css': ['q-kit.css', 'text/css; charset=utf-8'],
   '/icon.svg': ['icon.svg', 'image/svg+xml'],
   '/fonts/Geist-Variable.woff2': ['fonts/Geist-Variable.woff2', 'font/woff2'],
   '/fonts/GeistMono-Variable.woff2': ['fonts/GeistMono-Variable.woff2', 'font/woff2'],

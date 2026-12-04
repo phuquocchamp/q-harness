@@ -4,7 +4,7 @@
 
 **Tell it a task, watch it happen in a real browser.** Claude writes the task, Jev (TypeSafe) picks every click, Playwright executes it, and a live dashboard shows each step.
 
-**Version** 0.11.0 · Part of [q-harness](../../README.md) · [Full reference](docs/reference.md)
+**Version** 0.12.0 · Part of [q-harness](../../README.md) · [Full reference](docs/reference.md)
 
 ## Three ways to use it
 

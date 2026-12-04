@@ -13,6 +13,6 @@ When code in the left column changes, check the docs in the right column. The `q
 | A new plugin | `.claude-plugin/marketplace.json`, root `README.md` table, `docs/guides/contributing.md` project structure, `docs/images/icons/<p>.svg`, `docs/guides/adding-a-plugin.md` if something new was learned |
 | `scripts/*.mjs`, `.github/workflows/*`, `.githooks/*` | `docs/guides/contributing.md` (project structure, release), `docs/guides/commands.md`, `docs/guides/marketplace.md`, `.claude/rules/enforcers.md` |
 | `plugins/*/evals/**`, `scripts/eval-summary.mjs` | `docs/guides/evals.md`, the plugin README Evals section |
-| `shared/ui/q-theme.css`, icons | `docs/guides/design-system.md` |
+| `shared/ui/*` (tokens, kit, fonts), icons | `docs/guides/design-system.md` |
 | Mod hooks (`hooks/register.tsx`, `hooks/lib/*`) | `docs/guides/developing-a-mod.md`, the plugin README |
 | A TODO shipped or changed scope | `plugins/<p>/TODOS.md`, root `TODOS.md` |

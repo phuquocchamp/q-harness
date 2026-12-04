@@ -7,6 +7,14 @@ Entries before the first git tag were back-filled from commit history, so they h
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-03
+
+### Added
+- Viewer: a System, Light or Dark switch in the sidebar footer, remembered by the browser.
+
+### Changed
+- Viewer: the shared q-harness look in the style of shadcn/ui: a sidebar with the q-harness brand and a Tools group, cards, badges and tabs, a jade accent, and blue only for a running agent.
+
 ## [0.2.2] - 2026-11-30
 
 ### Changed

@@ -50,17 +50,17 @@ async function post(path, body) {
 const PHASE = {
   starting: 'Opening the page',
   observing: 'Reading the page',
-  paused: 'Held before asking Jev · Next step asks for the next action',
+  paused: 'Held before asking Jev. Next step asks for the next action',
   decided: 'Running the chosen action',
-  held: 'Held before running the choice · Execute runs it',
+  held: 'Held before running the choice. Execute runs it',
   acted: 'Waiting for the page to settle',
-  helping: 'Jev is stuck · waiting for Claude to answer the help request',
-  control: 'You have control · click, scroll and type in the mirror; Resume gives the run back',
+  helping: 'Jev is stuck. Waiting for Claude to answer the help request',
+  control: 'You have control. Click, scroll and type in the mirror; Resume gives the run back',
 }
 // Outcome → pill label, tone and banner text.
 const OUTCOMES = {
   pass: ['Passed', 'ok', 'Jev reported DONE and every check is green'],
-  done: ['Done · unverified', 'warn', 'Jev reported DONE; not verified (no checks)'],
+  done: ['Done, unverified', 'warn', 'Jev reported DONE; not verified (no checks)'],
   drift: ['Drift', 'warn', 'The run passed, but the page drifted from the recorded flow'],
   flaky: ['Flaky', 'warn', 'The run passed only after a retry'],
   'needs-verify': ['Needs verify', 'warn', 'The run finished but its result is not verified'],
@@ -68,7 +68,7 @@ const OUTCOMES = {
   blocked: ['Blocked', 'bad', 'The run could not finish the task'],
 }
 const outcomeOf = o => OUTCOMES[o] ?? [o ? `Failed (${o})` : 'Failed', 'bad', 'The run did not succeed']
-const TONE = { idle: 'muted', run: 'accent', paused: 'warn', held: 'held', control: 'interactive', ok: 'ok', warn: 'warn', bad: 'bad' }
+const TONE = { idle: 'muted', run: 'run', paused: 'warn', held: 'held', control: 'interactive', ok: 'ok', warn: 'warn', bad: 'bad' }
 
 // ---- Session list and selection ----
 const KIND_ICON = {
@@ -76,6 +76,13 @@ const KIND_ICON = {
   'chrome-cdp': '<svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="6.5" class="stroke" /><path class="stroke" d="M6.6 6.8 4.6 9l2 2.2M11.4 6.8l2 2.2-2 2.2M9.9 6.2 8.1 11.8" /></svg>',
   electron: '<svg viewBox="0 0 18 18" aria-hidden="true"><ellipse class="stroke" cx="9" cy="9" rx="6.8" ry="2.7" /><ellipse class="stroke" cx="9" cy="9" rx="6.8" ry="2.7" transform="rotate(60 9 9)" /><ellipse class="stroke" cx="9" cy="9" rx="6.8" ry="2.7" transform="rotate(120 9 9)" /><circle cx="9" cy="9" r="1.2" /></svg>',
 }
+// A state tone as a kit badge and as a kit mark (style.css adds the `control` ones the kit does not have).
+const BADGE = { idle: 'secondary', run: 'run', paused: 'warn', held: 'held', control: 'control', ok: 'ok', warn: 'warn', bad: 'bad' }
+const PILL_MARK = { idle: 'end', run: 'run', paused: 'needs', held: 'held', control: 'control', ok: 'ok', warn: 'needs', bad: 'bad' }
+// dotOf() values as kit marks and badges.
+const MARK = { live: 'live', run: 'run', held: 'held', bad: 'bad', warn: 'needs', ok: 'ok', idle: 'end' }
+const DOT_BADGE = { live: 'run', run: 'run', held: 'held', bad: 'bad', warn: 'warn', ok: 'ok', idle: 'secondary' }
+const markOf = x => `q-mark q-mark-${MARK[dotOf(x)]}`
 const BAD_OUTCOME = o => !['pass', 'done', 'drift', 'flaky', 'needs-verify'].includes(o)
 function dotOf(x) {
   if (x.status === 'live') return x.id === selected && state?.live?.mode === 'screencast' && !x.secret ? 'live' : 'run'
@@ -96,7 +103,7 @@ const timeOf = t => new Date(t).toLocaleString([], { month: 'short', day: 'numer
 function chip(x) {
   const t = x.target ?? { kind: 'chromium', label: '' }
   const cur = x.id === selected
-  return `<a class="chip-session${cur ? ' current' : ''}" href="#s=${encodeURIComponent(x.id)}" data-id="${esc(x.id)}" ${cur ? 'aria-current="true"' : ''} title="${esc(`${x.name} · ${t.label}`)}"><span class="kind-icon ${esc(t.kind)}">${KIND_ICON[t.kind] ?? KIND_ICON.chromium}</span><span class="chip-text"><span class="chip-name">${esc(x.name)}</span><span class="chip-sub">${esc(x.subline ?? '')}</span></span><span class="dot ${dotOf(x)}" title="${esc(x.status === 'ended' ? x.outcome ?? 'ended' : x.status)}"></span></a>`
+  return `<a class="chip-session q-sb-item${cur ? ' current' : ''}" href="#s=${encodeURIComponent(x.id)}" data-id="${esc(x.id)}" ${cur ? 'aria-current="true"' : ''} title="${esc(`${x.name}, ${t.label}`)}"><span class="kind-icon ${esc(t.kind)}">${KIND_ICON[t.kind] ?? KIND_ICON.chromium}</span><span class="chip-text"><span class="chip-name">${esc(x.name)}</span><span class="chip-sub">${esc(x.subline ?? '')}</span></span><span class="${markOf(x)}" title="${esc(x.status === 'ended' ? x.outcome ?? 'ended' : x.status)}"></span></a>`
 }
 // The runs of one Claude Code prompt share a `group` (--prompt-group) and sit under one entry, newest first.
 // A session without one (older runs, gate runs) is its own entry.
@@ -121,12 +128,12 @@ function entries() {
 function groupChip(e) {
   const [top] = e.items
   const t = top.target ?? { kind: 'chromium', label: '' }
-  const dot = e.items.map(dotOf).sort((a, b) => URGENCY.indexOf(a) - URGENCY.indexOf(b))[0]
+  const mark = MARK[e.items.map(dotOf).sort((a, b) => URGENCY.indexOf(a) - URGENCY.indexOf(b))[0]]
   const holds = e.items.some(x => x.id === selected)
   const open = groupOpen.has(e.key) ? groupOpen.get(e.key) : holds
   const live = e.items.filter(x => x.status !== 'ended' && x.status !== 'incomplete').length
-  const sub = `${e.items.length} runs${live ? ` · ${live} live` : ''} · ${timeOf(top.startedAt)}`
-  return `<details class="sess-group${holds ? ' holds' : ''}" data-key="${esc(e.key)}"${open ? ' open' : ''}><summary class="chip-session group-head" title="${esc(`${e.items.length} runs from one prompt`)}"><span class="kind-icon ${esc(t.kind)}">${KIND_ICON[t.kind] ?? KIND_ICON.chromium}</span><span class="chip-text"><span class="chip-name">${esc(top.name)}</span><span class="chip-sub">${esc(sub)}</span></span><span class="count">${e.items.length}</span><span class="dot ${dot}"></span></summary><div class="group-items">${e.items.map(chip).join('')}</div></details>`
+  const sub = `${e.items.length} runs${live ? `, ${live} live` : ''}, ${timeOf(top.startedAt)}`
+  return `<details class="sess-group${holds ? ' holds' : ''}" data-key="${esc(e.key)}"${open ? ' open' : ''}><summary class="chip-session q-sb-item group-head" title="${esc(`${e.items.length} runs from one prompt`)}"><span class="kind-icon ${esc(t.kind)}">${KIND_ICON[t.kind] ?? KIND_ICON.chromium}</span><span class="chip-text"><span class="chip-name">${esc(top.name)}</span><span class="chip-sub">${esc(sub)}</span></span><span class="count">${e.items.length}</span><span class="q-mark q-mark-${mark}"></span></summary><div class="group-items">${e.items.map(chip).join('')}</div></details>`
 }
 function renderSidebar() {
   $('sessions-empty').hidden = sessions.length > 0
@@ -134,16 +141,17 @@ function renderSidebar() {
   $('sessions').innerHTML = entries()
     .map(e => {
       const cap = dayCaption(e.items[0].startedAt)
-      const head = cap === last || !cap ? '' : `<div class="cap">${esc(cap)}</div>`
+      const head = cap === last || !cap ? '' : `<div class="q-sb-label">${esc(cap)}</div>`
       last = cap
       return head + (e.items.length > 1 ? groupChip(e) : chip(e.items[0]))
     })
     .join('')
   $('sessions-table').innerHTML = sessions
-    .map(x => `<tr data-id="${esc(x.id)}"><td><span class="dot ${dotOf(x)}"></span> ${esc(x.name)}</td><td>${esc(x.kind)}</td><td>${esc(x.target?.label ?? '')}</td><td>${esc(x.status === 'ended' ? x.outcome ?? 'ended' : x.status)}</td><td>${esc(timeOf(x.startedAt))}</td><td class="mono">${esc(x.subline ?? '')}</td></tr>`)
+    .map(x => `<tr data-id="${esc(x.id)}"><td>${esc(x.name)}</td><td>${esc(x.kind)}</td><td>${esc(x.target?.label ?? '')}</td><td><span class="q-badge q-badge-${DOT_BADGE[dotOf(x)]}"><span class="${markOf(x)}"></span>${esc(x.status === 'ended' ? x.outcome ?? 'ended' : x.status)}</span></td><td>${esc(timeOf(x.startedAt))}</td><td class="mono">${esc(x.subline ?? '')}</td></tr>`)
     .join('')
   $('project').hidden = !project
-  $('project').textContent = project ? `— ${project}` : ''
+  $('project').textContent = project ?? ''
+  $('crumb-sep').hidden = !project
 }
 // Only a click counts as the user's choice: a `toggle` also fires when a re-render sets `open`.
 $('sessions').addEventListener('click', e => {
@@ -169,8 +177,7 @@ function applyHash() {
   if (viewChanged && v === 'settings') loadConfig()
   if (s && s !== selected) select(s)
   else if (viewChanged) renderViews()
-  document.body.classList.remove('nav-open')
-  $('nav-toggle').setAttribute('aria-expanded', 'false')
+  closeDrawer()
 }
 function select(id) {
   selected = id
@@ -295,7 +302,7 @@ function controls() {
   $('execute').disabled = !(c.live && state.status === 'held')
   const taking = state?.status === 'control'
   $('takeover').disabled = !(c.live && !c.secret && state.status !== 'starting')
-  $('takeover').classList.toggle('active', taking)
+  $('takeover').setAttribute('aria-pressed', String(taking))
   $('takeover-label').textContent = taking ? 'Release control' : 'Take control'
   $('takeover').title = c.secret ? 'Off: this run types a secret, so the page is not mirrored' : taking ? 'Give the run back' : 'Hold the run and click, scroll and type in the page yourself'
   $('stop').disabled = !c.live
@@ -455,8 +462,8 @@ const srcChip = (label, key) => {
   const src = s?.sources[key]
   if (!src) return ''
   const changed = s.changed?.includes(key)
-  const over = src.overridden?.length ? ` · overrides ${src.overridden.map(o => `${o.scope}=${o.value}`).join(', ')}` : ''
-  return `<span class="src">${esc(label)} <span class="chip src-chip ${changed ? 'changed' : esc(src.scope)}" title="${esc(changed ? `Changed here for this run; the setting is ${src.value} (${src.scope})` : `From the ${src.scope} scope${over}`)}">${changed ? 'changed for this run' : esc(SRC_LABEL[src.scope] ?? src.scope)}</span></span>`
+  const over = src.overridden?.length ? `, overrides ${src.overridden.map(o => `${o.scope}=${o.value}`).join(', ')}` : ''
+  return `<span class="src">${esc(label)} <span class="q-badge ${changed ? 'q-badge-secondary' : 'q-badge-outline'} src-chip" title="${esc(changed ? `Changed here for this run; the setting is ${src.value} (${src.scope})` : `From the ${src.scope} scope${over}`)}">${changed ? 'changed for this run' : esc(SRC_LABEL[src.scope] ?? src.scope)}</span></span>`
 }
 async function saveDefault() {
   const v = state.vision
@@ -494,13 +501,13 @@ function renderVision() {
     b.disabled = off
   }
   const sel = $('vision-model')
-  if (!sel.options.length) sel.innerHTML = v.models.map(m => `<option value="${esc(m.id)}">${esc(m.label)} · ${esc(m.note)}</option>`).join('')
+  if (!sel.options.length) sel.innerHTML = v.models.map(m => `<option value="${esc(m.id)}">${esc(m.label)}, ${esc(m.note)}</option>`).join('')
   if (document.activeElement !== sel) sel.value = v.model
   sel.disabled = off
   const box = $('vision-box-toggle')
   box.checked = v.box
   box.disabled = off
-  $('vision-stats').textContent = v.stats?.steps ? `saw ${v.stats.seen} of ${v.stats.steps} steps${v.stats.boxes ? ` · ${v.stats.boxes} box` : ''}` : ''
+  $('vision-stats').textContent = v.stats?.steps ? `saw ${v.stats.seen} of ${v.stats.steps} steps${v.stats.boxes ? `, ${v.stats.boxes} box` : ''}` : ''
   const note = $('vision-note')
   note.textContent = blocked ?? (ended ? 'The run has ended.' : `${VISION_TEXT[v.mode]}${v.box ? ' Box rescue: when Jev is stuck, Jev 1.14 locates the control on the screenshot and the run clicks it, before asking Claude.' : ''} Screenshots are sent to TypeSafe.`)
   note.classList.toggle('bad', Boolean(blocked))
@@ -523,7 +530,7 @@ fetch('/icon.svg')
   .catch(() => {})
 function renderTab(label, tone) {
   lastTab = [label, tone]
-  document.title = `${state?.name ? `${state.name} · ` : ''}${label} · q-pilot Dashboard`
+  document.title = `${state?.name ? `${state.name} - ` : ''}${label} - q-pilot Dashboard`
   if (!iconSvg) return
   const color = getComputedStyle(document.documentElement).getPropertyValue(`--q-${TONE[tone] ?? TONE.idle}`).trim()
   if (color === lastIcon) return
@@ -591,14 +598,20 @@ function pill() {
   if (!s) return ['Connecting…', 'idle']
   if (s.status === 'ended') {
     const [label, tone] = outcomeOf(s.outcome)
-    return [`Ended · ${label}`, tone]
+    return [`Ended: ${label}`, tone]
   }
   if (s.status === 'control') return ['You have control', 'control']
-  if (s.status === 'paused') return ['Paused · waiting for you', 'paused']
-  if (s.status === 'held') return ['Choice ready · waiting for you', 'held']
+  if (s.status === 'paused') return ['Paused, waiting for you', 'paused']
+  if (s.status === 'held') return ['Choice ready, waiting for you', 'held']
   if (s.status === 'starting') return ['Starting', 'idle']
   if (s.status === 'helping') return ['Asking Claude', 'held']
   return s.mode === 'pause' ? ['Pausing at next step', 'paused'] : ['Running', 'run']
+}
+
+/** The session name is the card title and the last part of the breadcrumb. */
+const setName = text => {
+  $('name').textContent = text
+  $('crumb-name').textContent = text
 }
 
 function renderHeader() {
@@ -606,10 +619,11 @@ function renderHeader() {
   const [label, tone] = pill()
   renderTab(label, tone)
   $('status').textContent = label
-  $('pill').className = `pill ${tone}`
+  $('pill').className = `q-badge q-badge-${BADGE[tone]}`
+  $('pill-mark').className = `q-mark q-mark-${PILL_MARK[tone]}`
   // The phase line keeps its height when empty (style.css), so it is never hidden.
   $('phase').textContent = s.status === 'ended' ? '' : PHASE[s.status] ?? ''
-  $('name').textContent = s.name || 'Unnamed task'
+  setName(s.name || 'Unnamed task')
   $('mode').textContent = s.status === 'ended' ? '' : s.mode === 'pause' ? 'Mode: step by step' : 'Mode: automatic'
   $('goal').textContent = $('goal').title = s.goal ?? (s.status === 'ended' ? 'Goal not recorded for this run' : 'Waiting for the run to start.')
   $('note').textContent = s.note ?? ''
@@ -624,7 +638,7 @@ function renderResult() {
   const green = checks.filter(c => c.ok).length
   $('checks-count').textContent = checks.length ? `${green} of ${checks.length} green` : ''
   $('checks').innerHTML = checks
-    .map(c => `<li class="${c.ok ? 'ok' : 'no'}"><span class="m">${c.ok ? '✓' : '✗'}</span><span>${esc(checkText(c.check))}</span><span class="actual">${c.ok ? '' : `found ${esc(JSON.stringify(c.actual))}`}</span></li>`)
+    .map(c => `<li class="${c.ok ? 'ok' : 'no'}"><span class="m"><span class="q-mark ${c.ok ? 'q-mark-ok' : 'q-mark-bad'}"></span></span><span>${esc(checkText(c.check))}</span><span class="actual">${c.ok ? '' : `found ${esc(JSON.stringify(c.actual))}`}</span></li>`)
     .join('')
   $('checks').hidden = !checks.length
   $('checks-empty').hidden = checks.length > 0
@@ -638,11 +652,11 @@ function renderResult() {
   $('links-box').hidden = !(files.trace || files.decisions)
   if (s.status !== 'ended') return ($('result').hidden = true)
   const [, tone, text] = outcomeOf(s.outcome)
-  $('result').className = `result ${tone}`
+  $('result').className = `result ${tone} q-alert q-alert-${tone === 'ok' ? 'info' : tone}`
   $('result-icon').textContent = tone === 'ok' ? '✓' : tone === 'warn' ? '!' : '✗'
   $('result-title').textContent = s.outcome === 'pass' && checks.length ? `${text} (${green}/${checks.length})` : text
   const n = (s.history ?? []).length
-  $('result-sub').textContent = `Outcome ${s.outcome ?? 'unknown'} · ${n} action${n === 1 ? '' : 's'}${checks.length ? ` · ${green} of ${checks.length} checks green` : ' · no checks'}`
+  $('result-sub').textContent = `Outcome ${s.outcome ?? 'unknown'}, ${n} action${n === 1 ? '' : 's'}${checks.length ? `, ${green} of ${checks.length} checks green` : ', no checks'}`
   $('result-error').textContent = s.error ?? ''
   $('result-error').hidden = !s.error
   $('result').hidden = false
@@ -675,9 +689,9 @@ function renderViewport(hot) {
   $('url').textContent = s.url || 'about:blank'
   $('title').textContent = s.title || ''
   $('viewsize').textContent = view ? `${view.w} × ${view.h}` : ''
-  $('live-tag').className = `live-tag${screencast ? ' on' : ''}`
-  $('live-tag').textContent = review ? `Step ${review.step}` : screencast ? 'Live · screencast' : state.status === 'ended' ? 'Ended' : secret ? 'Mirror off' : 'Snapshots'
-  $('mirror-note').textContent = review ? 'recorded frame' : taking ? 'you are driving the page · text you type is not shown here' : 'mirror only · the real window runs separately'
+  $('live-tag').className = `q-badge ${screencast ? 'q-badge-live' : 'q-badge-secondary'}`
+  $('live-tag').textContent = review ? `Step ${review.step}` : screencast ? 'Live screencast' : state.status === 'ended' ? 'Ended' : secret ? 'Mirror off' : 'Snapshots'
+  $('mirror-note').textContent = review ? 'recorded frame' : taking ? 'you are driving the page. Text you type is not shown here' : 'mirror only, the real window runs separately'
   const shown = Boolean(px)
   frame.hidden = !shown
   $('empty').hidden = shown
@@ -715,7 +729,7 @@ function renderViewport(hot) {
   const jb = s.box
   if (boxed && jb) {
     const sx = (jb.w ?? bv.w) / bv.w, sy = (jb.h ?? bv.h) / bv.h
-    $('boxes').insertAdjacentHTML('beforeend', `<div class="box jev${jb.ok ? '' : ' miss'}" title="Box · ${esc(jb.model)} · confidence ${pct(jb.confidence)} · visible ${pct(jb.present)}" style="left:${jb.left * sx * 100}%;top:${jb.top * sy * 100}%;width:${(jb.right - jb.left) * sx * 100}%;height:${(jb.bottom - jb.top) * sy * 100}%"><span>${jb.ok ? 'Box click' : 'Box (not clicked)'}</span></div>`)
+    $('boxes').insertAdjacentHTML('beforeend', `<div class="box jev${jb.ok ? '' : ' miss'}" title="Box, ${esc(jb.model)}, confidence ${pct(jb.confidence)}, visible ${pct(jb.present)}" style="left:${jb.left * sx * 100}%;top:${jb.top * sy * 100}%;width:${(jb.right - jb.left) * sx * 100}%;height:${(jb.bottom - jb.top) * sy * 100}%"><span>${jb.ok ? 'Box click' : 'Box (not clicked)'}</span></div>`)
   }
   $('boxes').hidden = !$('overlays').checked
 }
@@ -730,7 +744,7 @@ function opsRows(d, s) {
   if (ops.length <= OPS_ROWS) return ops.map(([op, p]) => row(op, p)).join('')
   const rest = ops.slice(OPS_ROWS - 1)
   const restP = rest.reduce((a, [, p]) => a + p, 0)
-  return `${ops.slice(0, OPS_ROWS - 1).map(([op, p]) => row(op, p)).join('')}<div class="barrow rest" title="${esc(rest.map(([op, p]) => `${op} ${pct(p)}`).join(' · '))}"><span class="name">+${rest.length} more</span>${bar(restP)}<span class="num">${pct(restP)}</span></div>`
+  return `${ops.slice(0, OPS_ROWS - 1).map(([op, p]) => row(op, p)).join('')}<div class="barrow rest" title="${esc(rest.map(([op, p]) => `${op} ${pct(p)}`).join(', '))}"><span class="name">+${rest.length} more</span>${bar(restP)}<span class="num">${pct(restP)}</span></div>`
 }
 
 function renderDecision(d, hot) {
@@ -738,7 +752,7 @@ function renderDecision(d, hot) {
   const v = d?.vision
   const chip = $('vision-chip')
   chip.hidden = !v?.used
-  if (v?.used) chip.innerHTML = `${EYE} ${esc(`${v.model ?? 'image'}${v.before?.operation != null ? ` · p ${pct(v.before.operation)} → ${pct(d.operations?.[d.operation])}` : v.mode === 'always' ? ' · every step' : ''}`)}`
+  if (v?.used) chip.innerHTML = `${EYE} ${esc(`${v.model ?? 'image'}${v.before?.operation != null ? `, p ${pct(v.before.operation)} → ${pct(d.operations?.[d.operation])}` : v.mode === 'always' ? ', every step' : ''}`)}`
   chip.title = v?.used ? 'This decision saw the screenshot' : ''
   const choice = $('choice')
   choice.textContent = d ? d.label : s.status === 'paused' ? 'Paused before asking Jev' : s.status === 'ended' ? 'Run ended' : 'Waiting for a decision'
@@ -757,7 +771,7 @@ function renderDecision(d, hot) {
   $('elements').innerHTML = els
     .map(e => {
       const p = probOf(e)
-      const meta = [e.role, (e.operations ?? []).join(' / '), e.value ? `= ${e.value}` : ''].filter(Boolean).join(' · ')
+      const meta = [e.role, (e.operations ?? []).join(' / '), e.value ? `= ${e.value}` : ''].filter(Boolean).join(', ')
       return `<tr class="${e.index === hot ? 'best' : ''}" data-i="${esc(e.index)}"><td><span class="idx">${esc(e.index)}</span></td><td><span class="el-label">${esc(e.label) || '<span class="muted">(no label)</span>'}</span><span class="el-meta">${esc(meta)}</span></td><td>${p >= 0 ? `<div class="pcell${e.index === hot ? ' best' : ''}">${bar(p)}<span class="num">${pct(p)}</span></div>` : ''}</td></tr>`
     })
     .join('')
@@ -766,14 +780,16 @@ function renderDecision(d, hot) {
 
 /** Who chose a trail row (Jev, Jev vision, Box rescue, Claude, replay, the person) and the model id behind it. */
 function modelCell(r) {
-  const who = r.by === 'claude' ? '<span class="effect">Claude</span>'
-    : r.by === 'box' ? '<span class="effect end">Box</span>'
-      : r.by === 'person' ? '<span class="effect you">You</span>'
+  const who = r.by === 'claude' ? '<span class="q-badge q-badge-secondary">Claude</span>'
+    : r.by === 'box' ? '<span class="q-badge q-badge-outline">Box</span>'
+      : r.by === 'person' ? '<span class="q-badge q-badge-control">You</span>'
         : r.by === 'replay' ? '<span class="who">Replay</span>'
           : `<span class="who">${r.vision ? 'Jev vision' : 'Jev'}</span>`
   const id = r.model ?? (r.by === 'claude' ? 'session' : null)
   return `${who}${id ? `<span class="mdl-id">${esc(id)}</span>` : ''}`
 }
+
+const EFFECT = { yes: 'ok', no: 'warn', wait: 'secondary', end: 'secondary' }
 
 function renderTrail() {
   const h = state.history ?? []
@@ -785,7 +801,7 @@ function renderTrail() {
   $('history').innerHTML = h
     .map((r, k) => {
       const eff = r.end ? ['end', r.action === 'DONE' ? 'Jev says done' : 'Jev gives up'] : r.pageChanged == null ? (state.status === 'ended' ? ['wait', 'unknown'] : ['wait', 'settling…']) : r.pageChanged ? ['yes', 'page changed'] : ['no', 'no change']
-      return `<tr class="${k === h.length - 1 ? 'latest' : ''}${review && r.frame === review.i ? ' viewing' : ''}" data-frame="${esc(r.frame ?? '')}"><td class="n">${String(r.step).padStart(2, '0')}</td><td class="act">${r.vision || (state.frames ?? []).some(f => f.i === r.frame && f.vision) ? `${EYE} ` : ''}${esc(r.action)}</td><td class="mdl">${modelCell(r)}</td><td class="fx">${r.fixture ? esc(r.fixture) : ''}</td><td><div class="pcell">${bar(r.p)}<span class="num">${pct(r.p)}</span></div></td><td class="num">${r.latencyMs != null ? `${esc(r.latencyMs)} ms` : '—'}</td><td><span class="effect ${eff[0]}">${eff[1]}</span></td></tr>`
+      return `<tr class="${k === h.length - 1 && state.status !== 'ended' ? 'latest' : ''}${review && r.frame === review.i ? ' viewing q-on' : ''}" data-frame="${esc(r.frame ?? '')}"><td class="n">${String(r.step).padStart(2, '0')}</td><td class="act">${r.vision || (state.frames ?? []).some(f => f.i === r.frame && f.vision) ? `${EYE} ` : ''}${esc(r.action)}</td><td class="mdl">${modelCell(r)}</td><td class="fx">${r.fixture ? esc(r.fixture) : ''}</td><td><div class="pcell">${bar(r.p)}<span class="num">${pct(r.p)}</span></div></td><td class="num">${r.latencyMs != null ? `${esc(r.latencyMs)} ms` : '—'}</td><td><span class="q-badge q-badge-${EFFECT[eff[0]]}">${eff[1]}</span></td></tr>`
     })
     .join('')
   $('history-empty').hidden = h.length > 0
@@ -793,7 +809,7 @@ function renderTrail() {
   if (atEnd) wrap.scrollTop = wrap.scrollHeight
   const frames = state.frames ?? []
   $('filmstrip').hidden = frames.length < 2
-  $('filmstrip').innerHTML = frames.map(f => `<button type="button" data-frame="${esc(f.i)}" class="${review?.i === f.i ? 'on' : ''}${f.help ? ' help' : ''}" title="${esc(`Step ${f.step}${f.label ? ` · ${f.label}` : ''}`)}">${esc(f.step)}</button>`).join('')
+  $('filmstrip').innerHTML = frames.map(f => `<button type="button" data-frame="${esc(f.i)}" class="q-btn q-btn-outline q-btn-xs${f.help ? ' help' : ''}" aria-pressed="${review?.i === f.i}" title="${esc(`Step ${f.step}${f.label ? `, ${f.label}` : ''}`)}">${esc(f.step)}</button>`).join('')
 
   const by = k => rows.filter(r => (r.by ?? 'jev') === k).length
   const changed = rows.filter(r => r.pageChanged).length
@@ -815,7 +831,7 @@ function renderReview() {
   $('review').hidden = !review
   if (!review) return
   const at = (state.frames ?? []).findIndex(f => f.i === review.i)
-  $('review-what').textContent = `step ${review.step}${review.help ? ` · help request (${review.help})` : ''}${review.by === 'claude' ? ' · Claude acted' : ''}`
+  $('review-what').textContent = `step ${review.step}${review.help ? `, help request (${review.help})` : ''}${review.by === 'claude' ? ', Claude acted' : ''}`
   $('prev').disabled = at <= 0
   $('next').disabled = at < 0 || at >= state.frames.length - 1
 }
@@ -835,9 +851,9 @@ function renderGrid() {
     let t = tiles.get(x.id)
     if (!t) {
       const el = document.createElement('a')
-      el.className = 'tile'
+      el.className = 'tile q-card'
       el.href = `#s=${encodeURIComponent(x.id)}`
-      el.innerHTML = '<div class="thumb"><img alt="" draggable="false" hidden /><span class="thumb-empty"></span></div><div class="tile-foot"><span class="kind-icon"></span><span class="chip-text"><span class="chip-name"></span><span class="chip-sub"></span></span><span class="dot"></span></div>'
+      el.innerHTML = '<div class="thumb"><img alt="" draggable="false" hidden /><span class="thumb-empty"></span></div><div class="tile-foot"><span class="kind-icon"></span><span class="chip-text"><span class="chip-name"></span><span class="chip-sub"></span></span><span class="q-mark"></span></div>'
       $('tiles').append(el)
       const es = new EventSource(`/api/events?t=${tok}&s=${encodeURIComponent(x.id)}`)
       t = { el, es, i: null }
@@ -868,7 +884,8 @@ function renderGrid() {
     t.el.querySelector('.kind-icon').innerHTML = KIND_ICON[x.target?.kind] ?? KIND_ICON.chromium
     t.el.querySelector('.chip-name').textContent = x.name
     t.el.querySelector('.chip-sub').textContent = x.subline ?? ''
-    t.el.querySelector('.dot').className = `dot ${dotOf(x)}`
+    t.el.querySelector('.q-mark').className = markOf(x)
+    t.el.dataset.mark = dotOf(x)
   }
 }
 
@@ -880,7 +897,10 @@ function renderViews() {
   // The details panel belongs to one session; other views get its width
   $('shell').classList.toggle('no-panel', view !== 'session')
   $('goto-vision').disabled = !selected
-  for (const b of $('views').children) b.classList.toggle('on', b.dataset.view === view)
+  for (const b of $('views').children) {
+    if (b.dataset.view === view) b.setAttribute('aria-current', 'page')
+    else b.removeAttribute('aria-current')
+  }
   renderGrid()
 }
 $('views').addEventListener('click', e => {
@@ -888,11 +908,27 @@ $('views').addEventListener('click', e => {
   if (!v) return
   go(selected, view === v ? 'session' : v)
 })
-$('nav-toggle').addEventListener('click', () => {
-  const open = document.body.classList.toggle('nav-open')
+// The sidebar: on a wide window it collapses, on a narrow one it is a drawer (the kit's breakpoint).
+const narrow = matchMedia('(max-width: 760px)')
+const syncNavToggle = () => {
+  const shell = $('app')
+  const open = narrow.matches ? shell.classList.contains('q-open') : !shell.classList.contains('q-collapsed')
   $('nav-toggle').setAttribute('aria-expanded', String(open))
+}
+function closeDrawer() {
+  $('app').classList.remove('q-open')
+  syncNavToggle()
+}
+$('nav-toggle').addEventListener('click', () => {
+  $('app').classList.toggle(narrow.matches ? 'q-open' : 'q-collapsed')
+  syncNavToggle()
 })
-$('sessions').addEventListener('click', () => document.body.classList.remove('nav-open'))
+narrow.addEventListener('change', () => {
+  $('app').classList.remove('q-open')
+  syncNavToggle()
+})
+$('scrim').addEventListener('click', closeDrawer)
+$('sessions').addEventListener('click', closeDrawer)
 $('sessions-table').addEventListener('click', e => {
   const id = e.target.closest('tr')?.dataset.id
   if (id) go(id, 'session')
@@ -911,7 +947,7 @@ const themeNow = () => {
 }
 function renderTheme() {
   const t = themeNow()
-  for (const b of $('theme').children) b.setAttribute('aria-checked', String(b.dataset.themeOpt === t))
+  for (const b of document.querySelectorAll('[data-theme-opt]')) b.setAttribute('aria-checked', String(b.dataset.themeOpt === t))
 }
 function setTheme(t) {
   if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t
@@ -924,12 +960,25 @@ function setTheme(t) {
   if (lastTab) renderTab(...lastTab)
   renderTheme()
 }
-$('theme').addEventListener('click', e => {
-  const t = e.target.closest('button')?.dataset.themeOpt
-  if (t) setTheme(t)
+// The sidebar footer and the Settings page both switch the theme and stay in sync (renderTheme).
+for (const id of ['theme', 'theme-switch']) {
+  $(id).addEventListener('click', e => {
+    const t = e.target.closest('button')?.dataset.themeOpt
+    if (t) setTheme(t)
+  })
+}
+// The details panel shows one group at a time: the decision and targets, or the run's trail, settings and checks.
+function setPanelTab(tab) {
+  $('panel').dataset.tab = tab
+  for (const b of $('panel-tabs').children) b.setAttribute('aria-selected', String(b.dataset.tab === tab))
+}
+$('panel-tabs').addEventListener('click', e => {
+  const tab = e.target.closest('button')?.dataset.tab
+  if (tab) setPanelTab(tab)
 })
 $('goto-vision').addEventListener('click', () => {
   go(selected, 'session')
+  setPanelTab('run')
   document.body.classList.add('panel-open')
   ;($('vision-box').hidden ? $('panel') : $('vision-box')).scrollIntoView({ block: 'start' })
 })
@@ -970,27 +1019,28 @@ function scopeNote(row) {
 function cfgControl(row) {
   const cur = key => (key in drafts ? drafts[key] : rowText(row))
   const label = LABELS[row.key] ?? row.key
-  if (row.kind === 'enum' || row.kind === 'bool') {
-    const opts = row.kind === 'bool' ? ['on', 'off'] : row.options ?? []
+  if (row.kind === 'bool') return `<button type="button" class="q-switch" role="switch" data-toggle aria-checked="${cur(row.key) === 'on'}" aria-label="${esc(label)}"></button>`
+  if (row.kind === 'enum') {
+    const opts = row.options ?? []
     const now = cur(row.key)
     const names = CHOICES[row.key] ?? {}
-    if (opts.length > 4) return `<select class="cfg-input" aria-label="${esc(label)}">${opts.map(o => `<option value="${esc(o)}"${o === now ? ' selected' : ''}>${esc(names[o] ?? o)}</option>`).join('')}</select>`
-    return `<div class="segmented cfg-seg" style="--n:${opts.length}" role="radiogroup" aria-label="${esc(label)}">${opts.map(o => `<button type="button" role="radio" data-val="${esc(o)}" aria-checked="${o === now}">${esc(names[o] ?? (row.kind === 'bool' ? (o === 'on' ? 'On' : 'Off') : o))}</button>`).join('')}</div>`
+    if (opts.length > 4) return `<select class="q-input cfg-input" aria-label="${esc(label)}">${opts.map(o => `<option value="${esc(o)}"${o === now ? ' selected' : ''}>${esc(names[o] ?? o)}</option>`).join('')}</select>`
+    return `<div class="q-tabs cfg-seg" role="radiogroup" aria-label="${esc(label)}">${opts.map(o => `<button type="button" role="radio" data-val="${esc(o)}" aria-checked="${o === now}">${esc(names[o] ?? o)}</button>`).join('')}</div>`
   }
-  return `<input class="cfg-input" type="text" maxlength="500" value="${esc(cur(row.key))}" aria-label="${esc(label)}"${row.kind === 'number' ? ' inputmode="numeric"' : ''}${row.kind === 'list' ? ' placeholder="comma separated"' : ''} />`
+  return `<input class="q-input cfg-input" type="text" maxlength="500" value="${esc(cur(row.key))}" aria-label="${esc(label)}"${row.kind === 'number' ? ' inputmode="numeric"' : ''}${row.kind === 'list' ? ' placeholder="comma separated"' : ''} />`
 }
 function cfgRow(row) {
-  const over = row.overridden?.length ? ` · overrides ${row.overridden.map(o => `${o.scope}=${cfgText(o.value)}`).join(', ')}` : ''
-  const src = [row.source !== 'default' ? `from ${row.source}` : '', row.personal ? 'user only' : ''].filter(Boolean).join(' · ')
+  const over = row.overridden?.length ? `, overrides ${row.overridden.map(o => `${o.scope}=${cfgText(o.value)}`).join(', ')}` : ''
+  const src = [row.source !== 'default' ? `from ${row.source}` : '', row.personal ? 'user only' : ''].filter(Boolean).join(', ')
   const note = scopeNote(row)
-  return `<div class="cfg-row${isDirty(row) ? ' dirty' : ''}" data-key="${esc(row.key)}"><div class="cfg-text"><div class="cfg-name"><span class="cfg-label">${esc(LABELS[row.key] ?? row.key)}</span><code class="cfg-key">${esc(row.key)}</code>${src ? `<span class="cfg-src" title="${esc(`From the ${row.source} scope${over}`)}">${esc(src)}</span>` : ''}</div><p class="cfg-help" title="${esc(row.help)}">${esc(HELPS[row.key] ?? row.help)}</p><p class="cfg-note">${esc(note)}</p></div><div class="cfg-ctl">${cfgControl(row)}<button type="button" class="cfg-reset" data-act="unset" title="Remove the value from ${esc(rowScope(row))}"${heldIn(row, rowScope(row)) ? '' : ' hidden'}>Reset</button></div></div>`
+  return `<div class="cfg-row${isDirty(row) ? ' dirty' : ''}" data-key="${esc(row.key)}"><div class="cfg-text"><div class="cfg-name"><span class="cfg-label">${esc(LABELS[row.key] ?? row.key)}</span><code class="cfg-key">${esc(row.key)}</code>${src ? `<span class="cfg-src" title="${esc(`From the ${row.source} scope${over}`)}">${esc(src)}</span>` : ''}</div><p class="cfg-help" title="${esc(row.help)}">${esc(HELPS[row.key] ?? row.help)}</p><p class="cfg-note">${esc(note)}</p></div><div class="cfg-ctl">${cfgControl(row)}<button type="button" class="q-btn q-btn-link cfg-reset" data-act="unset" title="Remove the value from ${esc(rowScope(row))}"${heldIn(row, rowScope(row)) ? '' : ' hidden'}>Reset</button></div></div>`
 }
 function cfgGroups(rows) {
   const groups = [...GROUPS, ...new Set(rows.map(r => r.group).filter(g => !GROUPS.includes(g)))]
   return groups
     .map(g => ({ g, rs: rows.filter(r => r.group === g) }))
     .filter(x => x.rs.length)
-    .map(x => `<section class="cfg-group"><h2 class="cfg-title">${esc(x.g)}</h2>${x.rs.map(cfgRow).join('')}</section>`)
+    .map(x => `<section class="cfg-group q-card q-card-sm"><h2 class="cfg-title q-card-title">${esc(x.g)}</h2>${x.rs.map(cfgRow).join('')}</section>`)
     .join('')
 }
 function renderBar() {
@@ -1001,7 +1051,7 @@ function renderBar() {
 function renderScope() {
   for (const b of $('cfg-scope').children) b.setAttribute('aria-checked', String(b.dataset.scope === scope))
   const f = config?.files?.[scope]
-  $('cfg-scope-hint').textContent = `${SCOPE_HINT[scope]}${f ? ` · ${f}` : ''}. Personal settings always go to user.`
+  $('cfg-scope-hint').textContent = `${SCOPE_HINT[scope]}${f ? `: ${f}` : ''}. Personal settings always go to user.`
 }
 function renderConfig() {
   const rows = config?.settings ?? []
@@ -1057,6 +1107,7 @@ function setDraft(el, value) {
   else drafts[row.key] = value
   el.classList.toggle('dirty', isDirty(row))
   for (const b of el.querySelectorAll('[data-val]')) b.setAttribute('aria-checked', String(b.dataset.val === value))
+  for (const b of el.querySelectorAll('[data-toggle]')) b.setAttribute('aria-checked', String(value === 'on'))
   renderBar()
 }
 $('settings-view').addEventListener('click', e => {
@@ -1064,6 +1115,10 @@ $('settings-view').addEventListener('click', e => {
   if (!el) return
   const val = e.target.closest('[data-val]')?.dataset.val
   if (val !== undefined) return setDraft(el, val)
+  if (e.target.closest('[data-toggle]')) {
+    const row = config?.settings.find(r => r.key === el.dataset.key)
+    return row && setDraft(el, (el.dataset.key in drafts ? drafts[row.key] : rowText(row)) === 'on' ? 'off' : 'on')
+  }
   if (e.target.closest('[data-act="unset"]')) {
     const row = config?.settings.find(r => r.key === el.dataset.key)
     delete drafts[el.dataset.key]
@@ -1090,7 +1145,7 @@ $('cfg-discard').addEventListener('click', () => {
 function render() {
   renderViews()
   if (!state) {
-    $('name').textContent = sessions.find(x => x.id === selected)?.name ?? 'No session selected'
+    setName(sessions.find(x => x.id === selected)?.name ?? 'No session selected')
     return
   }
   const d = review ? review.decision : state.decision
