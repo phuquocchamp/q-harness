@@ -16,7 +16,7 @@ Each plugin installs on its own. Pick the ones you need.
 | <img src="docs/images/icons/q-advisor.svg" width="20" alt=""> [`q-advisor`](plugins/q-advisor/README.md) | 0.1.0 | mod | Tells you when to compact, clear or switch model, and focuses autocompact |
 | <img src="docs/images/icons/q-engine.svg" width="20" alt=""> [`q-engine`](plugins/q-engine/README.md) | 0.3.0 | agents, skills | A software team as subagents (PM to verifier) with feature and bug workflows |
 | <img src="docs/images/icons/q-explain.svg" width="20" alt=""> [`q-explain`](plugins/q-explain/README.md) | 0.1.1 | skills | Explains a topic as plain English, a diagram, an interactive page or a video |
-| <img src="docs/images/icons/q-coach.svg" width="20" alt=""> [`q-coach`](plugins/q-coach/README.md) | 0.3.0 | skill, mod | Coaches your prompts and technical English, with live tips while you type |
+| <img src="docs/images/icons/q-coach.svg" width="20" alt=""> [`q-coach`](plugins/q-coach/README.md) | 0.3.1 | skill, mod | Coaches your prompts and technical English, with live tips while you type |
 
 ## Install
 

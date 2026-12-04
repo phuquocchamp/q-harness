@@ -24,7 +24,7 @@ While you type, q-coach underlines a phrase that has a more precise form and dra
 ❯ please consider to install → install
 ```
 
-- **Tab** applies the fix right after you type the last word of the phrase: q-coach offers it as a typeahead row, and taking that row replaces the whole phrase (`please consider to install` → `please install `).
+- **Tab** applies the fix while the caret is right after the phrase, or after the one space that follows it: the whole phrase is replaced (`please consider to install` → `please install`). Any other Tab goes on to Claude Code. In the terminal the mod takes the Tab key itself; elsewhere the fix is also a typeahead row.
 - **Apply** rewrites the phrase, only if it is still in the draft. **Wrong tip** mutes that rule for good (`/q-coach-tips unmute <rule>`). In the terminal, ctrl+x tab moves the focus to the band.
 - Typing `handle`, `improve` or `enhance` adds precise verbs to the typeahead; a known typo adds its fix.
 - The dim hint after the phrase shows only while the caret is right after it; once you type on, only the underline and the band remain.

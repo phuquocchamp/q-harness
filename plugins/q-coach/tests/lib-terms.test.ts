@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { applyFix, countTerms, decorate, findMisses, maskCode, nearTypo, parseStats, projectTerms, sameMiss, suggestFor, tabRowFor, topMiss } from '../hooks/lib/terms'
+import { applyFix, countTerms, decorate, findMisses, maskCode, nearTypo, parseStats, projectTerms, sameMiss, suggestFor, tabFixAt, tabRowFor, topMiss } from '../hooks/lib/terms'
 
 const ids = (text: string) => findMisses({ text }).map(m => m.id)
 
@@ -175,4 +175,14 @@ test('project terms come from backticked identifiers, capped by frequency', () =
 test('stored stats are parsed defensively', () => {
   expect(parseStats({ a: { seen: 2, shown: 'x' }, b: null })).toEqual({ a: { seen: 2, shown: 0, applied: 0, wrong: 0 } })
   expect(parseStats('nope')).toEqual({})
+})
+
+test('Tab key: fixes the phrase that ends at the caret or one space before it', () => {
+  expect(tabFixAt({ text: 'please consider to install', cursor: 26 })).toEqual({ text: 'please install', cursor: 14, id: 'consider-to' })
+  expect(tabFixAt({ text: 'please consider to install ', cursor: 27 })).toEqual({ text: 'please install ', cursor: 15, id: 'consider-to' })
+  expect(tabFixAt({ text: 'and anayze', cursor: 10 })?.text).toBe('and analyze')
+  // Typed on past the phrase, a tip without a fix, or a muted rule: Tab is left to the engine.
+  expect(tabFixAt({ text: 'please consider to install it', cursor: 29 })).toBeUndefined()
+  expect(tabFixAt({ text: 'handle', cursor: 6 })).toBeUndefined()
+  expect(tabFixAt({ text: 'consider to install', cursor: 19, muted: new Set(['consider-to']) })).toBeUndefined()
 })

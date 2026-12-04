@@ -336,6 +336,27 @@ export const tabRowFor = ({ text, token, start, muted }: { text: string; token: 
   }
 }
 
+/**
+ * Tab at the prompt. Plugin typeahead rows draw unhighlighted beneath the engine's, and no row is asked
+ * for after a space, so Tab alone cannot take the row of tabRowFor. The mod takes the Tab key itself:
+ * when a miss with a fix ends at the caret, or one space before it (where decorate shows the hint),
+ * the phrase is replaced and the caret keeps its place after it.
+ */
+export type TabFix = { text: string; cursor: number; id: string }
+
+export const tabFixAt = ({ text, cursor, muted }: { text: string; cursor: number; muted?: ReadonlySet<string> }): TabFix | undefined => {
+  const atCaret = (m: Miss) => m.fix !== undefined && (m.end === cursor || (m.end === cursor - 1 && text[m.end] === ' '))
+  const miss = [...findMisses({ text, ...(muted ? { muted } : {}) })]
+    .sort((a, b) => KIND_RANK[a.kind] - KIND_RANK[b.kind] || a.start - b.start)
+    .find(atCaret)
+  if (!miss || miss.fix === undefined) return undefined
+  return {
+    text: text.slice(0, miss.start) + miss.fix + text.slice(miss.end),
+    cursor: miss.start + miss.fix.length + (cursor - miss.end),
+    id: miss.id,
+  }
+}
+
 /** Identifiers in backticks in a subagent prompt: the project's own vocabulary. */
 export const projectTerms = (prompt: string): string[] => {
   const out = new Set<string>()
