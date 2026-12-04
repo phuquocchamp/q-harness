@@ -32,7 +32,7 @@
 .q-brand .q-brand-tx{display:flex;flex-direction:column;min-width:0;flex:1}
 .q-brand b{font:600 14px/20px var(--q-sans);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .q-brand small{font:400 12px/16px var(--q-sans);color:var(--q-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.q-inset{flex:1;min-width:0;min-height:0;margin:8px 8px 8px 0;display:flex;flex-direction:column;background:var(--q-bg);border-radius:var(--q-r-xl);box-shadow:var(--q-shadow-sm);overflow:hidden;position:relative}
+.q-inset{flex:1;min-width:0;min-height:0;margin:8px 8px 8px 0;display:flex;flex-direction:column;background:var(--q-bg);border-radius:var(--q-r-xl);box-shadow:0 0 0 1px var(--q-line),var(--q-shadow-sm);overflow:hidden;position:relative}
 :root[data-theme="dark"] .q-inset{box-shadow:0 0 0 1px var(--q-line)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .q-inset{box-shadow:0 0 0 1px var(--q-line)}}
 .q-topbar{height:var(--q-header-h);flex:none;display:flex;align-items:center;gap:8px;padding:0 12px 0 8px;border-bottom:1px solid var(--q-line);background:var(--q-bg);min-width:0}

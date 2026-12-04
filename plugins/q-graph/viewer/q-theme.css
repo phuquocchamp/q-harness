@@ -17,8 +17,8 @@
   /* Radius scale from shadcn's --radius .625rem: sm 6, md 8 (buttons, inputs), lg 10 (tab track, alert), xl 14 (cards). */
   --q-r-xs:4px; --q-r-sm:6px; --q-r-md:8px; --q-r-lg:10px; --q-r-xl:14px; --q-r-pill:999px;
 
-  /* Surfaces: background, card, popover, muted, accent (hover), sidebar. */
-  --q-bg:#ffffff; --q-surface:#ffffff; --q-raised:#ffffff; --q-sunken:#f5f5f5; --q-hover:#f5f5f5; --q-sidebar:#fafafa;
+  /* Surfaces: background, card, popover, muted, accent (hover), sidebar, graph canvas. */
+  --q-bg:#ffffff; --q-surface:#ffffff; --q-raised:#ffffff; --q-sunken:#f5f5f5; --q-hover:#f5f5f5; --q-sidebar:#fafafa; --q-canvas:#f1f1f2;
   /* Text: foreground, secondary, muted-foreground (darkened from #737373 to pass 4.5:1 on muted), placeholder. */
   --q-fg:#0a0a0a; --q-fg-2:#262626; --q-muted:#6b6b6b; --q-faint:#a1a1a1;
   /* Lines: border, input/strong border, canvas grid. */
@@ -49,7 +49,7 @@
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --q-bg:#0a0a0a; --q-surface:#171717; --q-raised:#171717; --q-sunken:#262626; --q-hover:#262626; --q-sidebar:#171717;
+    --q-bg:#0a0a0a; --q-surface:#171717; --q-raised:#171717; --q-sunken:#262626; --q-hover:#262626; --q-sidebar:#171717; --q-canvas:#0a0a0a;
     --q-fg:#fafafa; --q-fg-2:#e5e5e5; --q-muted:#a1a1a1; --q-faint:#525252;
     --q-line:rgba(255,255,255,.1); --q-line-2:rgba(255,255,255,.15); --q-grid:#262626;
     --q-accent:#45c08a; --q-accent-hover:#52cc96; --q-accent-fg:#0b1a12; --q-accent-soft:#18302a; --q-accent-line:#23463a; --q-ring:#45c08a;
@@ -71,7 +71,7 @@
   }
 }
 :root[data-theme="dark"]{
-  --q-bg:#0a0a0a; --q-surface:#171717; --q-raised:#171717; --q-sunken:#262626; --q-hover:#262626; --q-sidebar:#171717;
+  --q-bg:#0a0a0a; --q-surface:#171717; --q-raised:#171717; --q-sunken:#262626; --q-hover:#262626; --q-sidebar:#171717; --q-canvas:#0a0a0a;
   --q-fg:#fafafa; --q-fg-2:#e5e5e5; --q-muted:#a1a1a1; --q-faint:#525252;
   --q-line:rgba(255,255,255,.1); --q-line-2:rgba(255,255,255,.15); --q-grid:#262626;
   --q-accent:#45c08a; --q-accent-hover:#52cc96; --q-accent-fg:#0b1a12; --q-accent-soft:#18302a; --q-accent-line:#23463a; --q-ring:#45c08a;

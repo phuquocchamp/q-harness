@@ -62,14 +62,6 @@ body{background:var(--q-sidebar);color:var(--q-fg);font:400 14px/1.43 var(--q-sa
 .nses>li.on .nrow .nt{font-weight:500}
 .nrow em{font:400 12px/16px var(--q-mono);font-style:normal;color:var(--q-muted)}
 .nrow small{grid-column:2/4;font:400 12px/16px var(--q-mono);color:var(--q-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.nout{list-style:none;margin:0;padding:0 4px 6px 12px}
-.nout button{all:unset;cursor:pointer;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:100%;min-height:24px;padding:2px 6px;border-radius:var(--q-r-sm);font:400 13px/20px var(--q-sans);color:var(--q-fg)}
-.nout button:hover,.nout button.on{background:color-mix(in srgb,var(--q-fg) 8%,transparent)}
-.nout button.on{font-weight:500}
-.nout button:focus-visible{box-shadow:inset var(--q-focus)}
-.nout i{width:6px;height:6px;border-radius:50%;background:var(--c);flex:none}
-.nout span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.nout em{font:400 12px/16px var(--q-mono);font-style:normal;white-space:nowrap}
 .nfoot{padding:0 8px 4px;font:400 12px/16px var(--q-mono);color:var(--q-muted)}
 .q-sb-foot{display:flex;flex-direction:column;gap:8px}
 @media (max-width:760px){
@@ -146,7 +138,7 @@ body{background:var(--q-sidebar);color:var(--q-fg);font:400 14px/1.43 var(--q-sa
 .react-flow__selection,.react-flow__nodesselection-rect{background:var(--q-accent-soft);border:1px dotted var(--q-accent-line)}
 /* The canvas and, while a node is selected, the detail sidebar on its right (a bottom sheet on narrow screens). */
 .row{display:flex;height:100%}
-.canvas{flex:1;min-width:0;min-height:0;position:relative}
+.canvas{flex:1;min-width:0;min-height:0;position:relative;background:var(--q-canvas)}
 .side{width:var(--side-w,400px);flex:none;position:relative;border-left:1px solid var(--q-line);background:var(--q-bg);display:flex;min-width:0}
 .side .scroll{flex:1;min-width:0;overflow:auto;padding:0 16px 24px;font:400 14px/1.5 var(--q-sans)}
 /* Drag the left edge to resize; double-click it (or the expand button) to toggle wide. */
@@ -372,14 +364,14 @@ details.fold.sec[open]>summary{margin-bottom:6px}
     const uses = usesOf(a, now)
     const ctx = uses.filter(u => u.kind !== 'tool'), tools = uses.filter(u => u.kind === 'tool')
     const rows = []
-    let y = ROW - 14
+    let y = USE_TOP
     const label = (key, text) => { rows.push({ id: 'grp:' + a.id + ':' + key, text, y }); y += LABEL_ROW }
     const add = u => { rows.push({ id: 'use:' + a.id + ':' + u.key, use: u, y }); y += USE_ROW }
     if (ctx.length) label('ctx', 'context ' + ctx.length)
     ctx.forEach(add)
     if (ctx.length && tools.length) label('tools', 'tools ' + plural(tools.reduce((n, u) => n + u.calls, 0), 'call'))
     tools.forEach(add)
-    return { rows, height: y - (ROW - 14) }
+    return { rows, height: y - USE_TOP }
   }
   const harnessLines = hz => {
     const list = xs => (xs.length ? ': ' + xs.join(', ') : '')
@@ -413,6 +405,8 @@ details.fold.sec[open]>summary{margin-bottom:6px}
   // uses), its first child level with it; the harness card on top. A folded agent keeps one row for
   // the summary of what it hides, and none of its uses or children are placed.
   const COL = 336, ROW = 102, USE_ROW = 33, LABEL_ROW = 24, USE_X = 28, HARNESS_H = 210
+  /** Where the first row under a card starts: a 14px gap below the card (about 88px tall), so a use does not touch it. */
+  const USE_TOP = ROW
   /** Where a card's edges attach: the middle of its title row, so a parent and the child level with it join in one straight line. */
   const PORT_Y = 29
   /** Children per parent, in appearance order; `keep` (the Working filter) drops the rest. */
@@ -438,7 +432,7 @@ details.fold.sec[open]>summary{margin-bottom:6px}
       const a = g.agents[id]
       if (folded.has(id) && canFold(a, kids.get(id))) {
         // Relative to the agent's card, like a use: the summary moves with it.
-        pos.set('sum:' + id, { x: USE_X, y: ROW - 14 })
+        pos.set('sum:' + id, { x: USE_X, y: USE_TOP })
         cursor = Math.max(cursor, y + ROW + USE_ROW + 10)
         return
       }
@@ -1162,15 +1156,6 @@ details.fold.sec[open]>summary{margin-bottom:6px}
   const hueOf = s => { let n = 0; for (const ch of s) n = (n * 31 + ch.charCodeAt(0)) >>> 0; return fillOf('var(' + HUES[n % HUES.length] + ')') }
   const MARK = { running: 'run', needs: 'needs', waiting: 'wait', idle: 'idle', active: 'idle', ended: 'end' }
   const THEME_KEY = 'q-graph-theme'
-  /** The graph's agents depth-first from main, each with its depth, for the outline under the shown session. */
-  const outlineOf = g => {
-    const kids = kidsMap(g, null), out = [], seen = new Set()
-    const walk = (id, depth) => { if (seen.has(id) || !g.agents[id]) return; seen.add(id); out.push({ a: g.agents[id], depth }); for (const k of kids.get(id) || []) walk(k, depth + 1) }
-    walk('main', 0)
-    return out
-  }
-  const OUTLINE_MAX = 80
-
   /** System, Light or Dark: sets data-theme on <html> (the head script applies the saved choice before first paint). */
   function ThemeSwitch({ onChange }) {
     const [theme, setTheme] = React.useState(() => { const t = loadPref(THEME_KEY, ''); return t === 'light' || t === 'dark' ? t : 'system' })
@@ -1187,9 +1172,9 @@ details.fold.sec[open]>summary{margin-bottom:6px}
 
   /**
    * The sessions sidebar: the sessions of the last days grouped by project folder, newest first; a box on
-   * top when an agent of this session needs you; under the shown session, its agents as an outline.
+   * top when an agent of this session needs you. The shown session's agents are in the graph, not repeated here.
    */
-  function Nav({ data, selfId, shownId, selfG, shownG, now, sel, onPick, onAgent, onHide, onTheme }) {
+  function Nav({ data, selfId, shownId, selfG, shownG, now, onPick, onAgent, onHide, onTheme }) {
     const [q, setQ] = React.useState('')
     const [filter, setFilter] = React.useState('live')
     // Folder groups start collapsed; `folds` keeps only the groups the user opened or closed by hand ({ cwd: open }).
@@ -1217,7 +1202,6 @@ details.fold.sec[open]>summary{margin-bottom:6px}
     }
     const asking = selfG ? selfG.order.map(id => selfG.agents[id]).filter(a => a && needsYou(a)) : []
     const liveCount = list.filter(s => s.self || s.activity === 'active').length
-    const outline = shownG ? outlineOf(shownG) : []
     const chip = (v, label, n) => h('button', { 'aria-pressed': filter === v, onClick: () => setFilter(v) }, label, h('small', null, String(n)))
     return h('nav', { className: 'q-sb', 'aria-label': 'Sessions' },
       h('div', { className: 'q-sb-head' },
@@ -1256,15 +1240,7 @@ details.fold.sec[open]>summary{margin-bottom:6px}
                     h('span', { className: 'q-mark q-mark-' + (MARK[state] || 'idle'), 'aria-hidden': true }),
                     h('span', { className: 'nt' }, s.title),
                     h('em', null, ago(s.updatedAt, now)),
-                    h('small', null, [s.self ? 'this session' : '', STATE_TEXT[state] || state, s.branch && s.branch !== gr.items[0].branch ? s.branch : ''].filter(Boolean).join(', '))),
-                  on && outline.length ? h('ul', { className: 'nout', 'aria-label': 'Agents of this session' },
-                    outline.slice(0, OUTLINE_MAX).map(({ a, depth }) => {
-                      const ss = statusOf(a, a.status === 'idle' ? liveKids(shownG, a.id) : 0)
-                      return h('li', { key: a.id },
-                        h('button', { className: sel === a.id ? 'on' : '', style: { paddingLeft: 6 + Math.min(depth, 6) * 12, '--c': kvar(a.kind) }, onClick: () => onAgent(a.id), title: a.label },
-                          h('i'), h('span', null, a.label), h('em', { style: { color: ss.color } }, a.kind === 'workflow' ? a.progress || '' : ss.text)))
-                    }),
-                    outline.length > OUTLINE_MAX ? h('li', { className: 'note' }, '+' + (outline.length - OUTLINE_MAX) + ' more in the graph') : null) : null)
+                    h('small', null, [s.self ? 'this session' : '', STATE_TEXT[state] || state, s.branch && s.branch !== gr.items[0].branch ? s.branch : ''].filter(Boolean).join(', '))))
               })) : null)
           }),
           data && !data.error && !groups.length ? h('div', { className: 'note' }, needle ? 'no session matches' : 'no session in the last 7 days') : null)),
@@ -1325,7 +1301,7 @@ details.fold.sec[open]>summary{margin-bottom:6px}
       setPick(id === selfId ? null : id)
       if (isNarrow()) setNavOpen(false)
     }
-    // An agent picked in the outline: unfold the cards above it so it shows, then select it.
+    // An agent picked in the Needs you box: unfold the cards above it so it shows, then select it.
     const showAgent = id => {
       if (g) { const up = new Set(ancestorsOf(g, id)); setFolded(s => ([...s].some(x => up.has(x)) ? keepFolds(new Set([...s].filter(x => !up.has(x)))) : s)) }
       setSel(id)
@@ -1476,7 +1452,7 @@ details.fold.sec[open]>summary{margin-bottom:6px}
 
     // Wide: the sidebar shows or collapses. Narrow: it is a drawer that .q-open slides in, over a scrim.
     return h('div', { className: 'q-shell' + (narrow && navOpen ? ' q-open' : '') + (!narrow && !navOpen ? ' q-collapsed' : '') },
-      h(Nav, { data: sessions, selfId, shownId: sid || selfId, selfG: snap && snap.graph, shownG: g, now, sel: shown, onPick: choose, onAgent: showAgent, onHide: () => (narrow ? setNavOpen(false) : setNav(false)), onTheme: () => setScheme(n => n + 1) }),
+      h(Nav, { data: sessions, selfId, shownId: sid || selfId, selfG: snap && snap.graph, shownG: g, now, onPick: choose, onAgent: showAgent, onHide: () => (narrow ? setNavOpen(false) : setNav(false)), onTheme: () => setScheme(n => n + 1) }),
       h('div', { className: 'q-scrim', onClick: () => setNavOpen(false), 'aria-hidden': true }),
       h('main', { className: 'q-inset' }, header, h('div', { className: 'body' }, body)))
   }

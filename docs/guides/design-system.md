@@ -68,7 +68,7 @@ Light is on `:root`. Dark applies under `@media (prefers-color-scheme: dark)` un
 
 | Group | Tokens | shadcn name | Use |
 |-------|--------|-------------|-----|
-| Surfaces | `--q-bg`, `--q-surface`, `--q-raised`, `--q-sunken`, `--q-hover`, `--q-sidebar` | background, card, popover, muted, accent, sidebar | Page, cards, popovers, wells and tab tracks, hover, sidebar |
+| Surfaces | `--q-bg`, `--q-surface`, `--q-raised`, `--q-sunken`, `--q-hover`, `--q-sidebar`, `--q-canvas` | background, card, popover, muted, accent, sidebar | Page, cards, popovers, wells and tab tracks, hover, sidebar, the graph canvas (a shade below the sidebar so cards stand out) |
 | Text | `--q-fg`, `--q-fg-2`, `--q-muted`, `--q-faint` | foreground, muted-foreground | Primary, secondary, labels and meta, placeholder or disabled. `--q-muted` is `#6b6b6b` in light (shadcn's `#737373` fails 4.5:1 on muted) |
 | Lines | `--q-line`, `--q-line-2`, `--q-grid` | border, input | Borders, input and strong borders, canvas grid |
 | Accent | `--q-accent`, `--q-accent-hover`, `--q-accent-fg`, `--q-accent-soft`, `--q-accent-line`, `--q-ring` | primary, ring | Primary buttons, selection, done, focus |
