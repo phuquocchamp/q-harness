@@ -64,6 +64,19 @@ body{background:var(--q-sidebar);color:var(--q-fg);font:400 14px/1.43 var(--q-sa
 .nrow small{grid-column:2/4;font:400 12px/16px var(--q-mono);color:var(--q-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nfoot{padding:0 8px 4px;font:400 12px/16px var(--q-mono);color:var(--q-muted)}
 .q-sb-foot{display:flex;flex-direction:column;gap:8px}
+/* Collapsed on a wide window: an icon rail (shadcn's collapsible="icon") instead of no sidebar. */
+.nrail{width:48px;flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;min-height:0;background:var(--q-sidebar)}
+.nrail .q-logo{display:grid;place-items:center;width:32px;height:32px;border-radius:var(--q-r-lg);background:#0e0f12;overflow:hidden}
+.nrail .q-logo img{width:32px;height:32px}
+.nrail .rb{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:grid;place-items:center;width:32px;height:32px;flex:none;border-radius:var(--q-r-md);color:var(--q-fg)}
+.nrail .rb:hover,.nrail .rb.on{background:var(--q-hover)}
+.nrail .rb:focus-visible{box-shadow:var(--q-focus)}
+.nrail .rb .nav-ic{width:22px;height:22px}
+.nrail .rb>.q-mark{position:absolute;top:3px;right:3px}
+.nrail hr{width:24px;border:0;border-top:1px solid var(--q-line);margin:4px 0}
+.nrail .rgrp{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:4px;scrollbar-width:none}
+.q-shell.q-collapsed .q-inset{margin-left:0}
+@media (max-width:760px){.nrail{display:none}}
 @media (max-width:760px){
   .q-sb{transition:transform .2s,visibility 0s linear .2s}
   .q-shell:not(.q-open) .q-sb{visibility:hidden}
@@ -114,13 +127,25 @@ body{background:var(--q-sidebar);color:var(--q-fg);font:400 14px/1.43 var(--q-sa
 .qs .d{color:var(--q-ok)}
 /* The context and tools labels on a card's spine. */
 .qg{font:500 12px/16px var(--q-sans);color:var(--q-muted);white-space:nowrap;padding:4px 0 0 2px;pointer-events:none}
-.qh{width:336px;padding:10px 12px;background:var(--q-sunken);border:1px dashed var(--q-line-2);border-radius:var(--q-r-xl);color:var(--q-fg);font:400 12px/20px var(--q-mono)}
-.qh .hd{display:flex;align-items:baseline;gap:8px;margin-bottom:4px}
-.qh .hd b{font:600 14px/20px var(--q-sans)}
-.qh .hd span{color:var(--q-muted)}
-.qh .ln{display:flex;align-items:center;gap:8px;white-space:nowrap;min-width:0}
-.qh .ln b{font-weight:500;flex:none}
-.qh .ln span{min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--q-fg-2)}
+/* The harness graph: a source or kind card, its groups, its pieces; green marks what this session used. */
+.qn .tile .q-dot{width:10px;height:10px}
+.qt.used{border-color:var(--q-accent-line)}
+.qt.used em{color:var(--q-accent)}
+.qt.used.hot{border-color:var(--q-run)}
+.qt.hzk{cursor:pointer}
+.qt.hzk svg{flex:none;color:var(--q-muted)}
+.qt.hzk em.u{color:var(--q-accent)}
+.qt.hzi{cursor:pointer}
+.q-dot.hzu{--k:var(--q-accent)}
+.hzb[aria-pressed="true"]{background:var(--q-accent-soft);border-color:var(--q-accent);color:var(--q-accent)}
+.cmode{height:32px;box-shadow:var(--q-shadow-xs)}
+.cmode>button{font-size:13px}
+.cmode svg{width:14px;height:14px}
+.cmode small{font:400 11px/16px var(--q-mono);color:var(--q-muted)}
+.cmode>button:disabled{opacity:.5;cursor:not-allowed}
+.hzf{height:32px;width:200px;font-size:13px;background:var(--q-surface)}
+.list em.hzx{font-style:normal;color:var(--q-accent)}
+.hz-none{position:absolute;inset:0;display:grid;place-items:center;color:var(--q-muted);font-size:14px;pointer-events:none;z-index:4}
 /* React Flow: the base sheet stays untouched, the kit look is laid over it here. */
 .react-flow__handle{opacity:0;pointer-events:none}
 .react-flow__attribution{display:none}
@@ -211,6 +236,26 @@ details.fold.sec[open]>summary{margin-bottom:6px}
 .mdwrap .mode{position:absolute;top:6px;right:6px;z-index:1;height:24px;padding:2px;background:color-mix(in srgb,var(--q-fg) 8%,transparent)}
 .mdwrap .mode>button{padding:0 8px;font-size:12px;border-radius:var(--q-r-sm)}
 .mdwrap pre.txt{margin:0;padding-right:84px}
+/* In the side panel the whole text shows: the panel scrolls, not a box inside it (no scrollbar under md/raw). */
+.side .md,.side .jsv,.side .mdwrap pre.txt{max-height:none;overflow:visible}
+/* A JSON output as a tree: objects and arrays fold, scalars are coloured by type. */
+.jsv{max-height:420px;overflow:auto;background:var(--q-sunken);border:1px solid var(--q-line);border-radius:var(--q-r-md);padding:8px 84px 8px 8px;font:400 12px/1.6 var(--q-mono);overflow-wrap:anywhere}
+.jsv details{margin:0}
+.jsv summary{cursor:pointer;list-style:none;border-radius:var(--q-r-xs);padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jsv summary::-webkit-details-marker{display:none}
+.jsv summary::before{content:"▸";display:inline-block;width:12px;color:var(--q-muted);transition:transform .1s}
+.jsv details[open]>summary::before{transform:rotate(90deg)}
+.jsv summary:hover{background:var(--q-hover)}
+.jsv summary:focus-visible{outline:none;box-shadow:var(--q-focus)}
+.jsv .kids{margin-left:10px;padding-left:8px;border-left:1px solid var(--q-line)}
+.jsv .leaf{padding:0 4px 0 16px}
+.jsv .k{color:var(--q-fg-2);font-weight:500}
+.jsv .s{color:var(--q-ok)}
+.jsv .n{color:var(--q-k-run)}
+.jsv .b,.jsv .z{color:var(--q-k-team)}
+.jsv .c,.jsv .pv{color:var(--q-muted)}
+.jsv .more{padding:0 4px 0 16px;color:var(--q-muted)}
+.jsnote{margin:4px 0 0;font:400 12px/16px var(--q-sans);color:var(--q-muted)}
 .md{max-height:420px;overflow:auto;background:var(--q-sunken);border:1px solid var(--q-line);border-radius:var(--q-r-md);padding:8px 84px 8px 12px;font:400 14px/1.6 var(--q-sans);overflow-wrap:anywhere}
 .md>:first-child{margin-top:0}.md>:last-child{margin-bottom:0}
 .md h1,.md h2,.md h3,.md h4,.md h5,.md h6{font:600 14px/1.35 var(--q-sans);margin:12px 0 4px;color:var(--q-fg);text-transform:none;letter-spacing:0;display:block;border:0;padding:0}
@@ -302,10 +347,18 @@ details.fold.sec[open]>summary{margin-bottom:6px}
     panel: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>',
     chevL: '<path d="m15 18-6-6 6-6"/>',
     chevR: '<path d="m9 18 6-6-6-6"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-14.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+    moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+    monitor: '<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/>',
     maximize: '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
     minimize: '<path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/>',
     pin: '<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
     copy: '<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+    network: '<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8.5 6h7M7.2 8.2l3.6 7.6M16.8 8.2l-3.6 7.6"/>',
+    box: '<path d="M21 8 12 3 3 8l9 5 9-5Z"/><path d="M3 8v8l9 5 9-5V8M12 13v8"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+    plug: '<path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4"/>',
+    folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   }
   /** A lucide-style icon from ICONS (static markup, never user text); the kit sizes it inside buttons and badges. */
   const icon = (name, props) => h('svg', { viewBox: '0 0 24 24', width: 16, height: 16, fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true, dangerouslySetInnerHTML: { __html: ICONS[name] }, ...props })
@@ -373,18 +426,7 @@ details.fold.sec[open]>summary{margin-bottom:6px}
     tools.forEach(add)
     return { rows, height: y - USE_TOP }
   }
-  const harnessLines = hz => {
-    const list = xs => (xs.length ? ': ' + xs.join(', ') : '')
-    const base = p => p.split(/[\\/]/).pop()
-    const hooks = Object.entries(hz.hooks || {})
-    return [
-      ['rules', 'var(--q-k-rule)', hz.rules.length + list(hz.rules.map(base))],
-      ['hooks', 'var(--q-k-tool)', hooks.reduce((n, e) => n + e[1], 0) + list(hooks.map(e => e[0] + ' ' + e[1]))],
-      ['skills', 'var(--q-k-skill)', String(hz.skills)],
-      ['mcp', 'var(--q-k-mcp)', hz.mcpServers.length + list(hz.mcpServers)],
-      ['agents', 'var(--q-k-sub)', String(hz.agents)],
-    ]
-  }
+
 
   const firstLine = (t, max) => { const l = (t || '').split('\n')[0].trim(); return l.length > max ? l.slice(0, max - 1) + '…' : l }
   /** Tokens for a card: "—" while a live agent has reported none yet, nothing for a finished one with none. */
@@ -404,7 +446,7 @@ details.fold.sec[open]>summary{margin-bottom:6px}
   // Left-to-right tree: one column per depth; each agent takes a band of rows (its card, then its
   // uses), its first child level with it; the harness card on top. A folded agent keeps one row for
   // the summary of what it hides, and none of its uses or children are placed.
-  const COL = 336, ROW = 102, USE_ROW = 33, LABEL_ROW = 24, USE_X = 28, HARNESS_H = 210
+  const COL = 336, ROW = 102, USE_ROW = 33, LABEL_ROW = 24, USE_X = 40
   /** Where the first row under a card starts: a 14px gap below the card (about 88px tall), so a use does not touch it. */
   const USE_TOP = ROW
   /** Where a card's edges attach: the middle of its title row, so a parent and the child level with it join in one straight line. */
@@ -423,7 +465,7 @@ details.fold.sec[open]>summary{margin-bottom:6px}
   function layout(g, now, keep, folded) {
     const kids = kidsMap(g, keep)
     const pos = new Map()
-    let cursor = g.harness ? HARNESS_H : 0
+    let cursor = 0
     const seen = new Set()
     const place = (id, depth) => {
       seen.add(id)
@@ -443,7 +485,6 @@ details.fold.sec[open]>summary{margin-bottom:6px}
       cursor = Math.max(cursor, y + ROW + height + (rows.length ? 10 : 0))
     }
     place('main', 0)
-    if (g.harness) pos.set('harness', { x: 0, y: 0 })
     return { pos, kids }
   }
   /** An agent folds when it has something to hide: uses or child agents. */
@@ -534,11 +575,6 @@ details.fold.sec[open]>summary{margin-bottom:6px}
       s.running ? h('span', { className: 'r' }, h('span', { className: 'q-mark q-mark-run' }), s.running + ' running') : null,
       !s.needs && !s.running && s.agents ? h('span', { className: 'd' }, h('span', { className: 'q-mark q-mark-ok' }), 'all done') : null)
   }
-  function HarnessCard({ data }) {
-    return h('div', { className: 'qh', role: 'group', 'aria-label': 'harness: configured and loaded rules, hooks, skills, MCP servers and agents' },
-      h('div', { className: 'hd' }, h('b', null, 'harness'), h('span', null, 'configured, loaded')),
-      harnessLines(data.harness).map(([name, color, rest]) => h('div', { key: name, className: 'ln', title: name + ' ' + rest }, h('i', { className: 'q-dot', style: { '--k': color } }), h('b', null, name), h('span', null, rest))))
-  }
   /** How far right of its parent's card a trunk runs, as the terminal draws it (lib/raster.ts): one trunk per parent. */
   const TRUNK_X = 22, ARROW = 7
   /**
@@ -574,21 +610,21 @@ details.fold.sec[open]>summary{margin-bottom:6px}
     const d = p.data || {}
     // Tree edges are orthogonal like the terminal's; message edges (dashed) stay curved so they read as a different relation.
     const path = d.dashed ? RF.getBezierPath(p)[0] : treePath(p)
-    const color = d.active ? d.color : 'var(--q-edge, var(--q-muted))'
+    // `used`: a harness graph edge to a piece this session used, in the accent colour.
+    const color = d.active ? d.color : d.used ? 'var(--q-accent)' : 'var(--q-edge, var(--q-muted))'
     const head = d.dashed ? null : h('path', { d: 'M' + p.targetX + ',' + p.targetY + ' l' + -ARROW + ',' + -ARROW / 2 + ' v' + ARROW + ' z', style: { fill: color, opacity: d.faint && !d.active ? 0.6 : 1 } })
     return h(React.Fragment, null,
-      h(RF.BaseEdge, { path, style: { stroke: color, strokeWidth: d.active ? 2 : 1.2, strokeDasharray: d.dashed ? '5 4' : undefined, opacity: d.faint && !d.active ? 0.6 : 1, strokeLinejoin: 'round', strokeLinecap: 'round' } }),
+      h(RF.BaseEdge, { path, style: { stroke: color, strokeWidth: d.active || d.used ? 2 : 1.2, strokeDasharray: d.dashed ? '5 4' : undefined, opacity: d.faint && !d.active ? 0.6 : 1, strokeLinejoin: 'round', strokeLinecap: 'round' } }),
       head,
       d.active ? h('circle', { r: 4.5, style: { fill: d.color } }, h('animateMotion', { dur: '0.9s', repeatCount: 'indefinite', path })) : null)
   }
-  const nodeTypes = { agent: Agent, use: Use, sum: Summary, grp: Group, harness: HarnessCard }
+  const nodeTypes = { agent: Agent, use: Use, sum: Summary, grp: Group }
   const edgeTypes = { flow: Flow }
 
   /** `keep`: the agent ids to draw (the Working filter), or null for all of them. `folded`: the collapsed cards. */
   function build(g, now, moved, keep, folded, onFold) {
     const { pos, kids } = layout(g, now, keep, folded)
     const nodes = [], edges = []
-    if (g.harness) nodes.push({ id: 'harness', type: 'harness', position: moved.get('harness') || pos.get('harness'), data: { harness: g.harness } })
     for (const id of g.order) {
       const a = g.agents[id]
       if (!a || !pos.has(id)) continue
@@ -626,6 +662,310 @@ details.fold.sec[open]>summary{margin-bottom:6px}
     const liveUnder = id => busy(g.agents[id]) || (kids.get(id) || []).some(liveUnder)
     return g.order.filter(id => id !== 'main' && g.agents[id] && canFold(g.agents[id], kids.get(id)) && !liveUnder(id))
   }
+
+  // ---- Harness graph: what the session's harness holds, by source or by kind, and what the session used ----
+
+  const HZ_KINDS = ['rule', 'hook', 'skill', 'agent', 'mcp']
+  const HZ = { rule: { name: 'rules', v: '--q-k-rule' }, hook: { name: 'hooks', v: '--q-k-tool' }, skill: { name: 'skills', v: '--q-k-skill' }, agent: { name: 'agents', v: '--q-k-sub' }, mcp: { name: 'mcp servers', v: '--q-k-mcp' } }
+  const hzVar = k => 'var(' + HZ[k].v + ')'
+  /** lib/graph.ts mcpSource: a claude.ai connector, a plugin's server, or one from the MCP config. */
+  const mcpSource = s => { if (/^claude[._ ]ai[_ ]/i.test(s)) return 'connector'; const p = /^plugin[_:]([^_:]+)[_:]/.exec(s); return p ? 'plugin:' + p[1] : 'mcp config' }
+  /** The harness's pieces. A graph recorded before 0.3.0 names only rules, hooks and MCP servers; skills and agents are counts there. */
+  const hzItems = hz => hz.items || [
+    ...hz.rules.map(p => ({ kind: 'rule', name: p, source: 'unknown' })),
+    ...Object.entries(hz.hooks || {}).map(([e, n]) => ({ kind: 'hook', name: e, source: 'settings', count: n })),
+    ...hz.mcpServers.map(s => ({ kind: 'mcp', name: s, source: mcpSource(s) })),
+  ]
+  const hzTotal = hz => (hz.items ? hz.items.length : hz.rules.length + Object.keys(hz.hooks || {}).length + hz.skills + hz.mcpServers.length + hz.agents)
+  const hzKey = it => it.kind + ':' + it.name
+  // Sources in a fixed order: the project's own first, then the person's, plugins, connectors and the rest.
+  const SRC_HEAD = ['project', 'local', 'user', 'managed', 'memory', 'settings'], SRC_TAIL = ['connector', 'mcp config', 'built-in']
+  const srcRank = s => (SRC_HEAD.includes(s) ? SRC_HEAD.indexOf(s) : s.startsWith('plugin:') ? 10 : SRC_TAIL.includes(s) ? 20 + SRC_TAIL.indexOf(s) : 30)
+  const SRC_INFO = {
+    project: ['project', '.claude/ and CLAUDE.md', 'folder'], local: ['local', 'not checked in', 'folder'], user: ['user', '~/.claude', 'user'],
+    managed: ['managed', 'policy settings', 'folder'], plugins: ['plugins', 'enabled here', 'box'], memory: ['auto-memory', 'remembered across sessions', 'folder'], settings: ['settings hooks', 'merged settings files', 'folder'],
+    connector: ['claude.ai', 'connectors', 'plug'], 'mcp config': ['MCP config', '.mcp.json and settings', 'plug'], 'built-in': ['built-in', 'ships with Claude Code', 'box'], unknown: ['unknown', 'source not recorded', 'folder'],
+  }
+  /** A source as [title, subtitle, icon]: `plugin:q-engine` is q-engine, a plugin. */
+  const srcInfo = s => (s.startsWith('plugin:') ? [s.slice(7), 'plugin', 'box'] : SRC_INFO[s] || [s, '', 'folder'])
+  const srcColor = s => (s.startsWith('plugin:') || s === 'plugins' ? 'var(--q-k-sub)' : s === 'connector' || s === 'mcp config' ? 'var(--q-k-mcp)' : 'var(--q-k-main)')
+  /** A piece as the graph names it: a rule by file name, a plugin's skill or agent without its plugin, a server without its prefix. */
+  const hzLabel = it => {
+    if (it.kind === 'rule') return baseOf(it.name)
+    if (it.kind === 'mcp') return it.name.replace(/^claude[._ ]ai[_ ]/i, '').replace(/^plugin[_:][^_:]+[_:]/, '')
+    const p = it.source.startsWith('plugin:') ? it.source.slice(7) + ':' : ''
+    return p && it.name.startsWith(p) ? it.name.slice(p.length) : it.name
+  }
+  const normMcp = s => s.replace(/[^A-Za-z0-9_-]/g, '_')
+  /**
+   * What the session used of the harness, per piece (`kind:name`): calls in all and per agent. A skill, MCP
+   * server or rule counts from the agents' uses; a custom agent counts once for each subagent of its type.
+   */
+  /** Every name a piece goes by in the agents' uses (`skill:x`, `mcp:srv`, a plugin's with or without its prefix), to its key. */
+  function hzAlias(items) {
+    const alias = new Map()
+    for (const it of items) {
+      const names = [it.kind === 'mcp' ? normMcp(it.name) : it.name]
+      if ((it.kind === 'skill' || it.kind === 'agent') && it.source.startsWith('plugin:')) {
+        const p = it.source.slice(7) + ':'
+        names.push(it.name.startsWith(p) ? it.name.slice(p.length) : p + it.name)
+      }
+      for (const n of names) alias.set(it.kind + ':' + n, hzKey(it))
+    }
+    return alias
+  }
+  /** The harness key of an agent's use (`skill:x`, `rule:p`, `mcp:srv tool`), or null when it is no piece. */
+  const hzUseKey = (alias, key) => {
+    const i = key.indexOf(':')
+    if (i < 0) return null
+    const p = key.slice(0, i), rest = key.slice(i + 1)
+    return p === 'skill' || p === 'rule' ? alias.get(key) || null : p === 'mcp' ? alias.get('mcp:' + normMcp(rest)) || null : null
+  }
+  function hzUsed(g, items) {
+    const alias = hzAlias(items)
+    const used = new Map()
+    // `id`: the piece's key, or null when the use is no piece of the harness.
+    const add = (id, agentId, n) => {
+      if (!id) return
+      const u = used.get(id) || { calls: 0, by: new Map() }
+      u.calls += n
+      u.by.set(agentId, (u.by.get(agentId) || 0) + n)
+      used.set(id, u)
+    }
+    for (const id of g.order) {
+      const a = g.agents[id]
+      if (!a) continue
+      for (const [key, n] of Object.entries(a.tools || {})) add(hzUseKey(alias, key), id, n)
+      if (a.kind === 'subagent' && a.type) add(alias.get('agent:' + a.type), id, 1)
+    }
+    return used
+  }
+  /**
+   * The pieces at work right now, as in the session graph: a use in progress or called in the last GLOW_MS,
+   * and a custom agent with a subagent of its type still running. Returned as sorted keys, so it compares by value.
+   */
+  function hzHot(g, alias, now) {
+    const hot = new Set()
+    for (const id of g.order) {
+      const a = g.agents[id]
+      if (!a) continue
+      for (const key of Object.keys(a.tools || {})) {
+        const k = useHot(a, key, now) ? hzUseKey(alias, key) : null
+        if (k) hot.add(k)
+      }
+      if (a.kind === 'subagent' && a.type && LIVE.has(a.status)) { const k = alias.get('agent:' + a.type); if (k) hot.add(k) }
+    }
+    return [...hot].sort().join('\n')
+  }
+  /**
+   * The harness as a tree: by source (a source card, its kinds, their pieces) or by kind (a kind card, its
+   * sources, their pieces). By source, a plugin's card hangs under the scope whose settings enable it
+   * (`scopes.plugins`: project, local, user, managed); a plugin of no known scope stays at the top. Local
+   * settings and auto-memory hang under the project card, claude.ai connectors under the user card.
+   * `q` filters by name or source; `usedOnly` keeps what the session used.
+   */
+  function hzTree(items, used, by, q, usedOnly, scopes) {
+    const top = new Map()
+    for (const it of items) {
+      if (usedOnly && !used.has(hzKey(it))) continue
+      if (q && !(it.name + ' ' + it.source).toLowerCase().includes(q)) continue
+      const a = by === 'kind' ? it.kind : it.source, b = by === 'kind' ? it.source : it.kind
+      if (!top.has(a)) top.set(a, new Map())
+      const m = top.get(a)
+      if (!m.has(b)) m.set(b, [])
+      m.get(b).push(it)
+    }
+    const kindRank = k => HZ_KINDS.indexOf(k)
+    const order = rank => (x, y) => rank(x) - rank(y) || x.localeCompare(y)
+    // Used pieces first in each group, so the few shown before "+ N more" are the ones that mattered.
+    const pieces = xs => xs.sort((x, y) => Number(used.has(hzKey(y))) - Number(used.has(hzKey(x))) || hzLabel(x).localeCompare(hzLabel(y), undefined, { numeric: true }))
+    const card = a => {
+      const groups = [...(top.get(a) || new Map()).keys()].sort(order(by === 'kind' ? srcRank : kindRank)).map(b => ({ key: b, items: pieces(top.get(a).get(b)) }))
+      const own = groups.flatMap(x => x.items)
+      return { id: 'hz:' + a, key: a, groups, children: [], total: own.length, used: own.filter(it => used.has(hzKey(it))).length }
+    }
+    const keys = [...top.keys()].sort(order(by === 'kind' ? kindRank : srcRank))
+    if (by === 'kind') return keys.map(card)
+    const scopeOf = a => (a.startsWith('plugin:') && scopes && scopes.plugins ? scopes.plugins[a.slice(7)] : null)
+    const cards = new Map(keys.filter(a => !scopeOf(a)).map(a => [a, card(a)]))
+    for (const a of keys) {
+      const s = scopeOf(a)
+      if (!s) continue
+      // A scope with no pieces of its own still gets a card, to hold its plugins.
+      if (!cards.has(s)) cards.set(s, card(s))
+      const c = card(a), p = cards.get(s)
+      p.children.push(c)
+      p.total += c.total
+      p.used += c.used
+    }
+    // Two roots: the project harness holds what only this project loads (local settings, its auto-memory,
+    // .mcp.json, the plugins they enable); the user (global) harness holds the rest, what loads in every
+    // project (~/.claude, user and unscoped plugins, connectors, settings hooks, managed, built-in).
+    // A scope with nothing in it gets no card.
+    const adopt = (scope, keys) => {
+      const kids = keys.filter(k => cards.has(k))
+      if (!kids.length) return
+      if (!cards.has(scope)) cards.set(scope, card(scope))
+      const p = cards.get(scope)
+      const moved = kids.map(k => { const c = cards.get(k); cards.delete(k); p.total += c.total; p.used += c.used; return c })
+      p.children = [...moved, ...p.children]
+    }
+    const PROJECT = ['local', 'memory', 'mcp config', 'unknown']
+    adopt('project', PROJECT)
+    adopt('user', [...cards.keys()].filter(k => k !== 'project' && k !== 'user' && !PROJECT.includes(k)).sort(order(srcRank)))
+    // A card's plugins hang under one `plugins` card of their own, after its other sources: user -> plugins -> {q-engine, ...}.
+    const bundle = c => {
+      const kids = (c.children || []).map(bundle)
+      const plugs = kids.filter(k => k.key.startsWith('plugin:')).sort((x, y) => x.key.localeCompare(y.key))
+      const rest = kids.filter(k => !k.key.startsWith('plugin:'))
+      const box = plugs.length ? [{ id: c.id + '/plugins', key: 'plugins', groups: [], children: plugs, total: plugs.reduce((n, k) => n + k.total, 0), used: plugs.reduce((n, k) => n + k.used, 0) }] : []
+      return { ...c, children: [...rest, ...box] }
+    }
+    return [...cards.values()].sort((x, y) => order(srcRank)(x.key, y.key)).map(bundle)
+  }
+  /** Every card of the tree, depth first. */
+  const hzCards = tree => tree.flatMap(t => [t, ...hzCards(t.children || [])])
+  const HZ_SHOW = 8, HZ_TOP = 108, HZ_PILL = 28
+  /** Where a kind node's pieces start: a column right of the node (206 wide), far enough for a readable branch. */
+  const HZ_LEAF_X = 206 + 56
+  /**
+   * The harness laid out like the session graph (layout()), left to right: the project's harness card, its
+   * source (or kind) cards in the next column, and right of each card the nodes it holds, one per kind (or
+   * source), then the plugin cards it enables. Edges leave a card on its right and enter a child on its left.
+   * A kind node opens to show its pieces in a column to its right, the first level with it, edges left to right. `folded`: cards folded by hand.
+   * `openKinds`: kind nodes showing their pieces (all of them while `all`, a filter being on). `opened`: kind
+   * nodes showing every piece instead of the first HZ_SHOW.
+   */
+  function hzBuild(tree, used, hot, by, folded, openKinds, all, opened, onFold, project) {
+    const nodes = [], edges = []
+    // A piece at work lights its path from the root, a dot running along each edge, as in the session graph.
+    const RUN = 'var(--q-run)'
+    const isHot = it => hot.has(hzKey(it))
+    const hotIn = t => t.groups.some(grp => grp.items.some(isHot)) || (t.children || []).some(hotIn)
+    const nUsed = tree.reduce((n, t) => n + t.used, 0), total = tree.reduce((n, t) => n + t.total, 0)
+    // By kind a harness card heads the kinds; by source the project and user harness cards are the roots.
+    const rooted = by === 'kind'
+    if (rooted) nodes.push({ id: 'hz', type: 'hzRoot', position: { x: 0, y: 0 }, data: { project, total, used: nUsed, tops: plural(tree.length, 'kind') } })
+    // Right of a card at (x, y): the first node sits level with the card's port, so its edge runs straight.
+    const PILL_DY = PORT_Y - HZ_PILL / 2
+    // Lays out a card's subtree; returns the y below it.
+    const place = (t, x, y) => {
+      const isFolded = folded.has(t.id)
+      nodes.push({ id: t.id, type: 'hzTop', position: { x, y }, data: { t, by, folded: isFolded, onFold, project } })
+      const cx = x + COL
+      let ry = y + PILL_DY
+      if (isFolded) {
+        // Like a folded agent: one pill says what it hides; a click unfolds it.
+        const mid = 'hzm:' + t.id
+        nodes.push({ id: mid, type: 'hzMore', position: { x: cx, y: ry }, data: { fold: t.id, text: '+ ' + plural(t.total, 'piece') } })
+        edges.push({ id: t.id + '>' + mid, source: t.id, sourceHandle: 'r', target: mid, type: 'flow', data: { faint: true, active: hotIn(t), color: RUN } })
+        return y + ROW
+      }
+      for (const grp of t.groups) {
+        const gid = t.id + '/' + grp.key
+        const gUsed = grp.items.filter(it => used.has(hzKey(it))).length
+        const gCalls = grp.items.reduce((n, it) => n + (used.get(hzKey(it))?.calls || 0), 0)
+        const gHot = grp.items.some(isHot)
+        const open = all || openKinds.has(gid)
+        nodes.push({ id: gid, type: 'hzKind', position: { x: cx, y: ry }, data: { t, grp, by, used: gUsed, calls: gCalls, hot: gHot, open } })
+        edges.push({ id: t.id + '>' + gid, source: t.id, sourceHandle: 'r', target: gid, type: 'flow', data: { used: gUsed > 0, faint: true, active: gHot, color: RUN } })
+        if (!open) { ry += USE_ROW; continue }
+        // The pieces sit in a column right of the kind node, the first level with it, like an agent's children.
+        const shown = opened.has(gid) ? grp.items : grp.items.slice(0, HZ_SHOW)
+        const lx = cx + HZ_LEAF_X
+        let ly = ry
+        for (const it of shown) {
+          const iid = 'hzi:' + it.source + '|' + hzKey(it)
+          const u = used.get(hzKey(it)) || null
+          const on = isHot(it)
+          nodes.push({ id: iid, type: 'hzItem', position: { x: lx, y: ly }, data: { it, u, hot: on } })
+          edges.push({ id: gid + '>' + iid, source: gid, sourceHandle: 'u', target: iid, type: 'flow', data: { used: !!u, faint: true, active: on, color: RUN } })
+          ly += USE_ROW
+        }
+        if (grp.items.length > shown.length) {
+          const mid = 'hzm:' + gid
+          nodes.push({ id: mid, type: 'hzMore', position: { x: lx, y: ly }, data: { group: gid, text: '+ ' + (grp.items.length - shown.length) + ' more' } })
+          edges.push({ id: gid + '>' + mid, source: gid, sourceHandle: 'u', target: mid, type: 'flow', data: { faint: true, active: grp.items.slice(shown.length).some(isHot), color: RUN } })
+          ly += USE_ROW
+        }
+        // The next kind node starts below the last piece, with a little air between the groups.
+        ry = Math.max(ry + USE_ROW, ly) + 8
+      }
+      // The cards it holds (sources, plugins), below its kind nodes in the same column, with room between.
+      let cy = t.groups.length ? ry + 16 : y
+      for (const c of t.children || []) {
+        edges.push({ id: t.id + '>' + c.id, source: t.id, sourceHandle: 'r', target: c.id, type: 'flow', data: { used: c.used > 0, active: hotIn(c), color: RUN } })
+        cy = place(c, cx, cy)
+      }
+      return Math.max(y + ROW, ry - PILL_DY + 10, cy)
+    }
+    let cursor = 0
+    for (const t of tree) {
+      if (rooted) edges.push({ id: 'hz>' + t.id, source: 'hz', sourceHandle: 'r', target: t.id, type: 'flow', data: { used: t.used > 0, active: hotIn(t), color: RUN } })
+      cursor = place(t, rooted ? COL : 0, cursor + (rooted || !cursor ? 0 : 24))
+    }
+    return { nodes, edges }
+  }
+  /** The card's badge: how many pieces under it this session used, the ok badge when any. */
+  const usedBadge = n => h('span', { className: 'q-badge ' + (n ? 'q-badge-ok' : 'q-badge-secondary') }, n ? icon('check') : h('span', { className: 'q-mark q-mark-idle' }), n ? n + ' used' : 'unused')
+  /** The harness card, the graph's root: every piece, and how many this session used. */
+  function HzRoot({ data, selected }) {
+    return h('div', { className: 'qn' + (selected ? ' sel' : ''), style: { '--k': 'var(--q-k-main)', '--f': 'var(--q-kf-main)' }, role: 'group', 'aria-label': (data.project ? data.project + ' harness, ' : 'harness, ') + plural(data.total, 'piece') + ', ' + data.used + ' used in this session' },
+      h('div', { className: 'h' },
+        h('span', { className: 'tile' }, icon('network')),
+        h('div', { className: 'tx' }, h('b', null, 'harness'), h('small', null, data.project ? 'loaded in ' + data.project : 'configured, loaded')),
+        usedBadge(data.used)),
+      h('div', { className: 's' }, h('span', null, plural(data.total, 'piece')), h('em', null, data.tops)),
+      h(RF.Handle, { type: 'source', position: RF.Position.Right, id: 'r', style: { top: PORT_Y } }))
+  }
+  /** A source card (by source) or a kind card (by kind), drawn as an agent card: what it holds, how much was used. */
+  function HzTop({ data, selected }) {
+    const t = data.t, byKind = data.by === 'kind'
+    const [title, sub, ic] = byKind ? [HZ[t.key].name, plural(t.groups.length, 'source'), null]
+      : t.key === 'project' ? [data.project || 'project', 'project harness', 'folder']
+      : t.key === 'user' ? ['user', 'global harness', 'user']
+      : t.key === 'plugins' ? ['plugins', plural(t.children.length, 'plugin'), 'box'] : srcInfo(t.key)
+    const color = byKind ? hzVar(t.key) : srcColor(t.key)
+    const kids = t.children || []
+    const plugins = kids.filter(c => c.key.startsWith('plugin:')).length
+    // The plugins card names its plugins; another card its kinds, its sources and how many plugins it holds.
+    const plugs = kids.find(c => c.key === 'plugins')
+    const parts = t.key === 'plugins' ? kids.map(c => srcInfo(c.key)[0]).join(', ')
+      : t.groups.map(x => (byKind ? srcInfo(x.key)[0] : HZ[x.key].name) + ' ' + x.items.length)
+        .concat(kids.filter(c => !c.key.startsWith('plugin')).map(c => srcInfo(c.key)[0]), plugins ? [plural(plugins, 'plugin')] : plugs ? [plural(plugs.children.length, 'plugin')] : []).join(', ')
+    return h('div', { className: 'qn' + (selected ? ' sel' : ''), style: { '--k': color, '--f': fillOf(color) }, role: 'group', 'aria-label': title + ', ' + parts + (t.used ? ', ' + t.used + ' used here' : '') },
+      h(RF.Handle, { type: 'target', position: RF.Position.Left, style: { top: PORT_Y } }),
+      h('div', { className: 'h' },
+        h('button', { className: 'cv nodrag', 'aria-expanded': !data.folded, 'aria-label': (data.folded ? 'Expand ' : 'Collapse ') + title, title: data.folded ? 'Show its pieces' : 'Collapse its pieces', onClick: e => { e.stopPropagation(); data.onFold(t.id) }, onKeyDown: e => e.stopPropagation() }, CHEVRON(!data.folded)),
+        h('span', { className: 'tile' }, byKind ? h('i', { className: 'q-dot', style: { '--k': color } }) : icon(ic)),
+        h('div', { className: 'tx' }, h('b', null, title), h('small', null, sub)),
+        usedBadge(t.used)),
+      h('div', { className: 's' }, h('span', null, plural(t.total, 'piece')), h('em', { title: parts }, parts)),
+      h(RF.Handle, { type: 'source', position: RF.Position.Right, id: 'r', style: { top: PORT_Y } }))
+  }
+  /** One piece, drawn as a use under an agent: tinted with its kind's fill when this session used it, with how often. */
+  function HzItem({ data, selected }) {
+    const it = data.it, u = data.u, label = hzLabel(it)
+    return h('div', { className: 'qt hzi ' + (u ? 'ctx used' : 'tool') + (data.hot ? ' hot' : '') + (selected ? ' sel' : ''), style: { '--k': hzVar(it.kind), '--f': fillOf(hzVar(it.kind)) }, title: it.name + (u ? '\nused ' + plural(u.calls, 'time') + ' in this session' : ''), role: 'group', 'aria-label': it.kind + ' ' + label + (u ? ', used ' + plural(u.calls, 'time') + ' in this session' : '') },
+      h(RF.Handle, { type: 'target', position: RF.Position.Left }),
+      data.hot ? h('span', { className: 'q-mark q-mark-run' }) : h('i', { className: 'q-dot' }), h('span', { className: 'n' }, label),
+      u ? h('em', null, '×' + u.calls) : it.kind === 'hook' && it.count ? h('em', null, plural(it.count, 'hook')) : null)
+  }
+  /** A kind under a source (or a source under a kind), drawn as a use: click it to show or hide its pieces. */
+  function HzKind({ data, selected }) {
+    const grp = data.grp, isKind = data.by !== 'kind'
+    const color = isKind ? hzVar(grp.key) : srcColor(grp.key)
+    const name = isKind ? HZ[grp.key].name : srcInfo(grp.key)[0]
+    return h('div', { className: 'qt ctx hzk' + (data.used ? ' used' : '') + (data.hot ? ' hot' : '') + (selected ? ' sel' : ''), style: { '--k': color, '--f': fillOf(color) }, role: 'button', 'aria-expanded': data.open, 'aria-label': name + ', ' + grp.items.length + (data.used ? ', ' + data.used + ' used' : '') + (data.open ? '. Click to hide them' : '. Click to show them'), title: data.open ? 'Hide its pieces' : 'Show its pieces' },
+      h(RF.Handle, { type: 'target', position: RF.Position.Left }),
+      CHEVRON(data.open), h('i', { className: 'q-dot' }), h('span', { className: 'n' }, name),
+      data.used ? h('em', { className: 'u', title: plural(data.calls, 'call') + ' in this session' }, data.used + ' used ×' + data.calls) : null, h('em', null, String(grp.items.length)),
+      h(RF.Handle, { type: 'source', position: RF.Position.Right, id: 'u' }))
+  }
+  /** What a group or a folded card hides, as the summary pill under a folded agent; a click shows it. */
+  const HzMore = ({ data }) => h('div', { className: 'qs', role: 'button', 'aria-label': data.text, title: 'Click to show them' },
+    h(RF.Handle, { type: 'target', position: RF.Position.Left }), h('i', { className: 'q-dot' }), h('span', null, data.text))
+  const hzNodeTypes = { hzRoot: HzRoot, hzTop: HzTop, hzKind: HzKind, hzItem: HzItem, hzMore: HzMore }
 
   // ---- Detail sidebar: what happened inside the selected node, read on demand from GET /detail ----
 
@@ -726,6 +1066,95 @@ details.fold.sec[open]>summary{margin-bottom:6px}
         : h('div', { className: 'md' + (className ? ' ' + className : ''), dangerouslySetInnerHTML: { __html: html } }))
   }
   const isSpawnTool = c => c.tool === 'Agent' || c.tool === 'Task'
+
+  // ---- JSON outputs (MCP tools mostly answer in JSON): a foldable tree, with the raw text one click away ----
+  const CUT_RE = /…\(truncated, \d+ (?:chars|bytes)\)$/
+  /**
+   * The longest valid JSON prefix of a cut-off document: cut at the last comma or opening bracket outside a
+   * string, then close what is still open. Null when nothing useful is left.
+   */
+  const repairJson = t => {
+    const stack = []
+    let inStr = false, esc = false, cut = -1, open = ''
+    for (let i = 0; i < t.length; i++) {
+      const ch = t[i]
+      if (inStr) { if (esc) esc = false; else if (ch === '\\') esc = true; else if (ch === '"') inStr = false; continue }
+      if (ch === '"') inStr = true
+      else if (ch === '{' || ch === '[') { stack.push(ch === '{' ? '}' : ']'); cut = i + 1; open = stack.join('') }
+      else if (ch === '}' || ch === ']') stack.pop()
+      else if (ch === ',') { cut = i; open = stack.join('') }
+    }
+    if (cut < 0) return null
+    try { return JSON.parse(t.slice(0, cut) + [...open].reverse().join('')) } catch (e) { return null }
+  }
+  /** A call output as JSON: `{ value, cut }`, or null when it is not JSON. Unwraps MCP text content blocks. */
+  const JSON_CACHE = new Map()
+  /** jsonOf, remembered per text: the panel re-renders often and an output does not change. */
+  const jsonCached = text => {
+    if (JSON_CACHE.has(text)) return JSON_CACHE.get(text)
+    const r = jsonOf(text)
+    if (JSON_CACHE.size > 200) JSON_CACHE.delete(JSON_CACHE.keys().next().value)
+    JSON_CACHE.set(text, r)
+    return r
+  }
+  const jsonOf = text => {
+    if (typeof text !== 'string') return null
+    let t = text.trim(), cut = false
+    if (CUT_RE.test(t)) { t = t.replace(CUT_RE, ''); cut = true }
+    if (!/^[[{]/.test(t)) return null
+    let value
+    try { value = JSON.parse(t) } catch (e) { if (!cut) return null; value = repairJson(t); if (value == null) return null }
+    // [{ type: 'text', text: '{…}' }]: the JSON is inside the text block.
+    if (Array.isArray(value) && value.length === 1 && value[0] && value[0].type === 'text' && typeof value[0].text === 'string') {
+      const inner = jsonOf(value[0].text)
+      if (inner) return { value: inner.value, cut: cut || inner.cut }
+    }
+    return value && typeof value === 'object' ? { value, cut } : null
+  }
+  const JS_LABEL_KEYS = ['name', 'title', 'id', 'key', 'path', 'type', 'status']
+  /** A one-line hint for a folded object: its first name-like field, so a list of entries can be scanned. */
+  const jsPeek = v => {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return ''
+    const k = JS_LABEL_KEYS.find(x => typeof v[x] === 'string' || typeof v[x] === 'number')
+    return k ? k + ': ' + String(v[k]).slice(0, 60) : ''
+  }
+  const JS_PAGE = 100
+  function JsonScalar({ v }) {
+    if (v === null) return h('span', { className: 'z' }, 'null')
+    if (typeof v === 'string') return h('span', { className: 's' }, JSON.stringify(v))
+    if (typeof v === 'number') return h('span', { className: 'n' }, String(v))
+    return h('span', { className: 'b' }, String(v))
+  }
+  /** One key and its value. Objects and arrays fold; their children render only while open, a page at a time. */
+  function JsonNode({ k, v, depth }) {
+    const isArr = Array.isArray(v), isObj = v && typeof v === 'object'
+    const entries = !isObj ? [] : isArr ? v.map((x, i) => [i, x]) : Object.entries(v)
+    const [open, setOpen] = React.useState(depth < 2 && entries.length <= 50)
+    const [shown, setShown] = React.useState(JS_PAGE)
+    const key = k == null ? null : h(React.Fragment, null, h('span', { className: 'k' }, typeof k === 'number' ? k : JSON.stringify(k)), h('span', { className: 'c' }, ': '))
+    if (!isObj) return h('div', { className: 'leaf' }, key, h(JsonScalar, { v }))
+    const size = isArr ? entries.length + (entries.length === 1 ? ' item' : ' items') : entries.length + (entries.length === 1 ? ' key' : ' keys')
+    const peek = isArr ? '' : jsPeek(v)
+    return h('details', { open, onToggle: e => setOpen(e.currentTarget.open) },
+      h('summary', null, key, h('span', { className: 'c' }, isArr ? '[ ' : '{ '), h('span', { className: 'pv' }, size + (peek && !open ? ', ' + peek : '')), h('span', { className: 'c' }, isArr ? ' ]' : ' }')),
+      open ? h('div', { className: 'kids' },
+        entries.slice(0, shown).map(([ck, cv]) => h(JsonNode, { key: ck, k: ck, v: cv, depth: depth + 1 })),
+        entries.length > shown ? h('button', { className: 'q-btn q-btn-ghost q-btn-xs more', onClick: () => setShown(n => n + JS_PAGE) }, 'show ' + Math.min(JS_PAGE, entries.length - shown) + ' more of ' + (entries.length - shown)) : null) : null)
+  }
+  const JSON_KEY = 'q-graph.json'
+  /** A JSON call output: the tree by default (kept per browser), or the raw text. */
+  function JsonOut({ text, js, className }) {
+    const [raw, setRaw] = React.useState(() => loadPref(JSON_KEY, 'tree') === 'raw')
+    const set = v => { setRaw(v); savePref(JSON_KEY, v ? 'raw' : 'tree') }
+    return h('div', { className: 'mdwrap' },
+      h('span', { className: 'mode q-tabs q-tabs-sm', role: 'group', 'aria-label': 'Display mode' },
+        h('button', { title: 'Show as a JSON tree', 'aria-pressed': !raw, onClick: () => set(false) }, 'json'),
+        h('button', { title: 'Show raw text', 'aria-pressed': raw, onClick: () => set(true) }, 'raw')),
+      raw ? h('pre', { className: 'txt' + (className ? ' ' + className : '') }, text)
+        : h('div', { className: 'jsv' + (className ? ' ' + className : ''), role: 'tree' }, h(JsonNode, { k: null, v: js.value, depth: 0 })),
+      js.cut && !raw ? h('div', { className: 'jsnote' }, 'The output was cut off at ' + OUTPUT_CAP_TEXT + '; the tree shows the complete part.') : null)
+  }
+  const OUTPUT_CAP_TEXT = '8,000 characters'
 
   /**
    * Fetches `detail?...&<query>` for the selection: at once when the query changes, then, while `live`,
@@ -834,6 +1263,7 @@ details.fold.sec[open]>summary{margin-bottom:6px}
           h('h4', null, 'output', !running && c.output ? h(Copy, { text: c.output }) : null), running ? h('div', { className: 'note' }, 'running…')
             : c.output == null || c.output === '' ? h('pre', { className: 'txt' }, '(no output)')
               : spawn && ASYNC_RE.test(c.output) ? h(Spawned, { child: childA, text: c.output })
+              : jsonCached(c.output) ? h(JsonOut, { text: c.output, js: jsonCached(c.output), className: c.isError ? 'bad' : '' })
               : h(Md, { text: c.output, className: c.isError ? 'bad' : '', md: !c.isError && (isSpawnTool(c) || looksMd(c.output)) })) : null)
     }))
   }
@@ -888,16 +1318,158 @@ details.fold.sec[open]>summary{margin-bottom:6px}
       d ? children(d) : null)
   }
 
-  function HarnessDetail({ hz, onClose }) {
-    const hooks = Object.entries(hz.hooks || {})
-    const sec = (name, ink, n) => h('h3', null, h('i', { className: 'q-dot', style: { '--k': ink } }), name, h('em', null, String(n)))
-    const list = (xs, render) => (xs.length ? h('ul', { className: 'list' }, xs.map((x, i) => h('li', { key: i }, render ? render(x) : x))) : h('div', { className: 'note' }, 'none'))
+  /** A file's YAML frontmatter and body: a skill or agent file opens with `---` lines around its frontmatter. */
+  const splitFrontmatter = t => { const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(t); return m ? [m[1], t.slice(m[0].length)] : ['', t] }
+  /** The file behind a rule, skill or agent, read by GET /harness-file and shown as markdown, its frontmatter as YAML. */
+  function HarnessFile({ it }) {
+    const q = 'kind=' + encodeURIComponent(it.kind) + '&name=' + encodeURIComponent(it.name) + '&source=' + encodeURIComponent(it.source)
+    const [st, setSt] = React.useState({ q: null, data: null })
+    React.useEffect(() => {
+      let live = true
+      fetch('harness-file?k=' + encodeURIComponent(token) + '&' + q)
+        .then(r => r.json().catch(() => ({ error: 'HTTP ' + r.status })))
+        .catch(e => ({ error: String((e && e.message) || e) }))
+        .then(data => { if (live) setSt({ q, data }) })
+      return () => { live = false }
+    }, [q])
+    const d = st.q === q ? st.data : null
+    if (!d) return h('div', { className: 'note' }, 'loading…')
+    if (d.error) return h('div', { className: 'note' }, d.error)
+    const [fm, body] = splitFrontmatter(d.text)
     return h(React.Fragment, null,
-      h(Head, { title: 'harness', chip: 'configured, loaded', color: 'var(--q-muted)', onClose }),
-      sec('rules', 'var(--q-k-rule)', hz.rules.length), list(hz.rules, p => h('span', { title: p }, shortPath(hz, p))),
-      sec('hooks', 'var(--q-k-tool)', hooks.reduce((n, e) => n + e[1], 0)), list(hooks, e => e[0] + ' × ' + e[1]),
-      sec('mcp servers', 'var(--q-k-mcp)', hz.mcpServers.length), list(hz.mcpServers),
-      h(KV, { rows: [['skills', String(hz.skills)], ['agents', String(hz.agents)]] }))
+      h('div', { className: 'note q-mono', title: d.path }, shortPath(null, d.path) + (d.truncated ? ', first 200,000 characters' : '')),
+      h(Md, { text: d.text, source: (fm ? fence(fm, 'yaml') + '\n\n' : '') + body }))
+  }
+
+  /**
+   * The harness graph's sidebar: the whole harness with nothing selected, else the selected card, group or
+   * piece, with which agents used it. `onShowAgent` leaves for the session graph with that agent selected.
+   */
+  function HarnessDetail({ g, hz, items, used, node, onShowAgent, onClose }) {
+    const sec = (name, ink, n) => h('h3', null, ink ? h('i', { className: 'q-dot', style: { '--k': ink } }) : null, name, n != null ? h('em', null, String(n)) : null)
+    const pieceRow = it => { const u = used.get(hzKey(it)); return h('li', { key: it.source + '|' + hzKey(it), title: it.name }, hzLabel(it), u ? h('em', { className: 'hzx' }, ' ×' + u.calls + ' here') : null) }
+    const pieces = xs => (xs.length ? h('ul', { className: 'list' }, xs.map(pieceRow)) : h('div', { className: 'note' }, 'none'))
+    const usedOf = xs => xs.filter(it => used.has(hzKey(it)))
+    if (!node) {
+      const bySrc = new Map()
+      for (const it of items) bySrc.set(it.source, (bySrc.get(it.source) || 0) + 1)
+      const rows = HZ_KINDS.map(k => [HZ[k].name, String(k === 'skill' && !hz.items ? hz.skills : k === 'agent' && !hz.items ? hz.agents : items.filter(it => it.kind === k).length)])
+      return h(React.Fragment, null,
+        h(Head, { title: 'harness', chip: plural(hzTotal(hz), 'piece'), color: 'var(--q-muted)', onClose }),
+        h(KV, { rows: [...rows, ['used here', String(used.size)]] }),
+        hz.items ? null : h('div', { className: 'note' }, 'Recorded by an older q-graph: skills and agents are counted, not named.'),
+        sec('sources', null, bySrc.size),
+        h('ul', { className: 'list' }, [...bySrc.entries()].sort((a, b) => srcRank(a[0]) - srcRank(b[0]) || a[0].localeCompare(b[0])).map(([s, n]) => h('li', { key: s }, srcInfo(s)[0] + ' ' + n))),
+        sec('used by this session', 'var(--q-accent)', used.size), pieces(usedOf(items)))
+    }
+    if (node.type === 'hzKind') {
+      const grp = node.data.grp, isKind = node.data.by !== 'kind'
+      return h(React.Fragment, null,
+        h(Head, { title: isKind ? HZ[grp.key].name : srcInfo(grp.key)[0], chip: node.data.by === 'kind' ? HZ[node.data.t.key].name : srcInfo(node.data.t.key)[0], color: isKind ? hzVar(grp.key) : srcColor(grp.key), onClose }),
+        sec('pieces', null, grp.items.length), pieces(grp.items))
+    }
+    if (node.type === 'hzTop') {
+      const t = node.data.t, byKind = node.data.by === 'kind'
+      return h(React.Fragment, null,
+        h(Head, { title: byKind ? HZ[t.key].name : srcInfo(t.key)[0], chip: byKind ? 'kind' : srcInfo(t.key)[1] || 'source', color: byKind ? hzVar(t.key) : srcColor(t.key), onClose }),
+        t.groups.map(grp => h(React.Fragment, { key: grp.key },
+          sec(byKind ? srcInfo(grp.key)[0] : HZ[grp.key].name, byKind ? null : hzVar(grp.key), grp.items.length), pieces(grp.items))),
+        (t.children || []).length ? h(React.Fragment, null,
+          sec(t.key === 'plugins' ? 'plugins enabled here' : 'holds', t.key === 'plugins' ? 'var(--q-k-sub)' : null, t.children.length),
+          h('ul', { className: 'list' }, t.children.map(c => h('li', { key: c.id }, srcInfo(c.key)[0] + ' ' + c.total, c.used ? h('em', { className: 'hzx' }, ' ' + c.used + ' used') : null)))) : null)
+    }
+    const it = node.data.it, u = node.data.u
+    const path = it.kind === 'rule' ? h('span', { title: it.name }, shortPath(hz, it.name)) : null
+    return h(React.Fragment, null,
+      h(Head, { title: hzLabel(it), chip: it.kind, color: hzVar(it.kind), onClose }),
+      h(KV, { rows: [['name', path || h('span', { className: 'q-mono' }, it.name)], ['source', srcInfo(it.source)[0] + (srcInfo(it.source)[1] ? ', ' + srcInfo(it.source)[1] : '')], it.kind === 'hook' ? ['hooks', String(it.count || 0)] : null] }),
+      sec('used by this session', 'var(--q-accent)', u ? u.calls : 0),
+      u ? h('ul', { className: 'list' }, [...u.by.entries()].map(([id, n]) => h('li', { key: id }, g.agents[id] ? h('button', { className: 'lnk', style: { '--c': kvar(g.agents[id].kind) }, title: 'Show ' + g.agents[id].label + ' in the session graph', onClick: () => onShowAgent(id) }, g.agents[id].label) : id, ' ×' + n)))
+        : h('div', { className: 'note' }, it.kind === 'hook' ? 'Hook runs are not recorded per hook.' : 'Not used in this session yet.'),
+      it.kind === 'rule' || it.kind === 'skill' || it.kind === 'agent' ? h(React.Fragment, null, sec('content'), h(HarnessFile, { key: it.source + '|' + hzKey(it), it })) : null)
+  }
+
+  const HZ_BY_KEY = 'q-graph.harnessBy'
+  /** The harness graph: a canvas of its own with a toolbar, and its sidebar. */
+  function HarnessView({ g, now, mode, onShowAgent, sideW, onResize, pinned, togglePin }) {
+    const hz = g.harness
+    const items = React.useMemo(() => hzItems(hz), [hz])
+    const used = React.useMemo(() => hzUsed(g, items), [g, items])
+    const alias = React.useMemo(() => hzAlias(items), [items])
+    // A string, so the clock's ticks rebuild the graph only when what is at work changes.
+    const hotSig = hzHot(g, alias, now)
+    const hot = React.useMemo(() => new Set(hotSig ? hotSig.split('\n') : []), [hotSig])
+    const [by, setByNow] = React.useState(() => (loadPref(HZ_BY_KEY, 'source') === 'kind' ? 'kind' : 'source'))
+    const [q, setQ] = React.useState('')
+    const [usedOnly, setUsedOnly] = React.useState(false)
+    const [folded, setFolded] = React.useState(() => new Set())
+    const [openKinds, setOpenKinds] = React.useState(() => new Set())
+    const [opened, setOpened] = React.useState(() => new Set())
+    const [sel, setSel] = React.useState(null)
+    const setBy = v => { setByNow(v); savePref(HZ_BY_KEY, v); setFolded(new Set()); setOpenKinds(new Set()); setOpened(new Set()); setSel(null) }
+    const flip = set => id => set(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n })
+    const onFold = React.useCallback(flip(setFolded), [])
+    // Where each plugin is enabled, and the project this session runs in, read from the settings files.
+    const [scopes, setScopes] = React.useState(null)
+    React.useEffect(() => {
+      let live = true
+      fetch('harness-scopes?k=' + encodeURIComponent(token)).then(r => r.json()).catch(() => null).then(d => { if (live) setScopes(d) })
+      return () => { live = false }
+    }, [])
+    const tree = React.useMemo(() => hzTree(items, used, by, q.trim().toLowerCase(), usedOnly, scopes), [items, used, by, q, usedOnly, scopes])
+    // While a filter is on, every kind node is open, so what matches shows.
+    const filtering = !!q.trim() || usedOnly
+    const project = scopes && scopes.project
+    const built = React.useMemo(() => hzBuild(tree, used, hot, by, folded, openKinds, filtering, opened, onFold, project), [tree, used, hot, by, folded, openKinds, filtering, opened, onFold, project])
+    // Collapse all closes every kind node; Expand all opens them all and unfolds every card.
+    const foldAll = on => { setOpenKinds(on ? new Set() : new Set(hzCards(tree).flatMap(t => t.groups.map(grp => t.id + '/' + grp.key)))); if (!on) setFolded(new Set()) }
+    const [nodes, setNodes, onNodesChange] = RF.useNodesState([])
+    React.useEffect(() => {
+      // Keep React Flow's node objects (their measured sizes) and refresh only data and position.
+      setNodes(prev => {
+        const old = new Map(prev.map(n => [n.id, n]))
+        return built.nodes.map(n => { const was = old.get(n.id); return was ? { ...was, data: n.data, position: n.position, parentNode: n.parentNode, selected: n.id === sel } : { ...n, draggable: false, selected: n.id === sel } })
+      })
+    }, [built, sel])
+    React.useEffect(() => {
+      const esc = e => { if (e.key === 'Escape') setSel(null) }
+      window.addEventListener('keydown', esc)
+      return () => window.removeEventListener('keydown', esc)
+    }, [])
+    const node = sel ? built.nodes.find(n => n.id === sel) || null : null
+    const f = (v, label) => h('button', { 'aria-pressed': by === v, onClick: () => by !== v && setBy(v) }, label)
+    return h('div', { className: 'row' },
+      h('div', { className: 'canvas' },
+        h('div', { className: 'ovl' },
+          mode,
+          h('span', { className: 'legend', 'aria-label': 'Colours' },
+            HZ_KINDS.map(k => h('span', { key: k }, h('i', { className: 'q-dot', style: { '--k': hzVar(k) } }), HZ[k].name)),
+            h('span', null, h('i', { className: 'q-dot hzu' }), 'used here')),
+          h('span', { className: 'tools' },
+            h('span', { className: 'q-tabs q-tabs-sm', role: 'group', 'aria-label': 'Group by' }, f('source', 'By source'), f('kind', 'By kind')),
+            h('button', { className: 'q-btn q-btn-outline q-btn-sm hzb', 'aria-pressed': usedOnly, title: 'Show only what this session used', onClick: () => setUsedOnly(!usedOnly) }, 'Used only'),
+            h('label', { className: 'q-input hzf' }, icon('search'), h('input', { type: 'search', placeholder: 'Filter the harness', 'aria-label': 'Filter the harness by name or source', value: q, onChange: e => setQ(e.target.value) })),
+            h('button', { className: 'q-btn q-btn-outline q-btn-sm', onClick: () => foldAll(true) }, 'Collapse all'),
+            h('button', { className: 'q-btn q-btn-outline q-btn-sm', onClick: () => foldAll(false) }, 'Expand all'))),
+        tree.length ? null : h('div', { className: 'hz-none' }, q || usedOnly ? 'Nothing in the harness matches.' : 'The harness is empty.'),
+        h(RF.ReactFlow, {
+          nodes, edges: built.edges, nodeTypes: hzNodeTypes, edgeTypes, minZoom: 0.2, maxZoom: 2,
+          // Below the toolbar, which takes two rows on a narrow canvas.
+          defaultViewport: { x: FRAME_PAD, y: HZ_TOP, zoom: FRAME_MIN },
+          nodesDraggable: false, nodesConnectable: false, panOnDrag: true, zoomOnScroll: true, zoomOnPinch: true,
+          deleteKeyCode: null, selectionKeyCode: null, multiSelectionKeyCode: null,
+          onNodesChange: changes => onNodesChange(changes.filter(c => c.type !== 'select' && c.type !== 'remove')),
+          // A pill shows what it hides (more pieces, or a folded card).
+          // A kind node opens or closes and shows its list; a piece shows its file.
+          onNodeClick: (_, n) => (n.type === 'hzMore' ? (n.data.fold ? onFold(n.data.fold) : setOpened(s => new Set([...s, n.data.group]))) : n.id === 'hz' ? setSel(null) : (n.type === 'hzKind' && !filtering && flip(setOpenKinds)(n.id), setSel(n.id))),
+          onPaneClick: () => setSel(null),
+          proOptions: { hideAttribution: true },
+        },
+          h(RF.Background, { gap: 22, size: 1.3, color: cssVar('--q-line-2') }),
+          h(RF.Controls, { showInteractive: false }),
+          h(RF.MiniMap, { pannable: true, zoomable: true, nodeColor: n => cssVar(n.type === 'hzItem' ? HZ[n.data.it.kind].v : '--q-muted') || cssVar('--q-muted') }))),
+      sel || pinned ? h(SidePanel, { width: sideW, onResize, pinned, togglePin },
+        h(HarnessDetail, { key: sel || 'all', g, hz, items, used, node, onShowAgent, onClose: () => { setSel(null); if (!sel && pinned) togglePin() } })) : null)
   }
 
   const tile = (k, v, cls) => h('div', { key: k, className: cls || null }, h('span', null, k), h('b', { title: v }, v))
@@ -1022,8 +1594,7 @@ details.fold.sec[open]>summary{margin-bottom:6px}
     const toggle = id => setOpen(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n })
     const pre = sid ? 'session=' + encodeURIComponent(sid) + '&' : ''
     let view = null, query = null, live = false
-    if (sel === 'harness' && g.harness) view = { type: 'harness' }
-    else if (sel && sel.startsWith('use:')) {
+    if (sel && sel.startsWith('use:')) {
       const p = parseUseId(sel), owner = p && g.agents[p.owner]
       if (owner) {
         const u = { key: p.key, ...useOf(p.key), calls: owner.tools && p.key in owner.tools ? owner.tools[p.key] : null }
@@ -1045,9 +1616,8 @@ details.fold.sec[open]>summary{margin-bottom:6px}
     if (!view) return null
     const common = { g, st, open, toggle, onSelect, onClose, focus }
     return h(SidePanel, { width, onResize, pinned, togglePin },
-      view.type === 'harness' ? h(HarnessDetail, { hz: g.harness, onClose })
-        : view.type === 'agent' ? h(AgentDetail, { key: sel, a: view.a, now, live, ...common })
-          : h(UseDetail, { key: sel, owner: view.owner, u: view.u, ...common }))
+      view.type === 'agent' ? h(AgentDetail, { key: sel, a: view.a, now, live, ...common })
+        : h(UseDetail, { key: sel, owner: view.owner, u: view.u, ...common }))
   }
 
   // Sidebar width: dragged, or toggled between the normal width and WIDE_SHARE of the window; kept per browser.
@@ -1096,6 +1666,16 @@ details.fold.sec[open]>summary{margin-bottom:6px}
   const PIN_KEY = 'q-graph.pin', WORK_KEY = 'q-graph.working', NAV_KEY = 'q-graph.nav', GROUPS_KEY = 'q-graph.groups.v2'
   const loadPref = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v } catch (e) { return d } }
   const savePref = (k, v) => { try { localStorage.setItem(k, v) } catch (e) { /* private window: the choice resets */ } }
+
+  /** What the canvas shows, at the head of its toolbar: the session's agents (Workflow) or its harness. */
+  function ModeSwitch({ harness, hz, onChange }) {
+    return h('span', { className: 'q-tabs q-tabs-sm cmode', role: 'group', 'aria-label': 'Canvas shows' },
+      h('button', { 'aria-pressed': !harness, title: 'The session\'s agents and what each one used', onClick: () => harness && onChange(false) }, icon('flow'), 'Workflow'),
+      h('button', {
+        'aria-pressed': harness, disabled: !hz, onClick: () => !harness && onChange(true),
+        title: hz ? 'The harness: rules, hooks, skills, agents and MCP servers, and what this session used' : 'The harness is recorded only for a session q-graph watches live',
+      }, icon('network'), 'Harness', hz ? h('small', null, String(hzTotal(hz))) : null))
+  }
 
   function ViewSwitch({ working, setWorking, hidden }) {
     const f = (on, label, title, extra) => h('button', { 'aria-pressed': working === on, title, onClick: () => setWorking(on) }, label, extra)
@@ -1156,18 +1736,57 @@ details.fold.sec[open]>summary{margin-bottom:6px}
   const hueOf = s => { let n = 0; for (const ch of s) n = (n * 31 + ch.charCodeAt(0)) >>> 0; return fillOf('var(' + HUES[n % HUES.length] + ')') }
   const MARK = { running: 'run', needs: 'needs', waiting: 'wait', idle: 'idle', active: 'idle', ended: 'end' }
   const THEME_KEY = 'q-graph-theme'
+  const themeNow = () => { const t = loadPref(THEME_KEY, ''); return t === 'light' || t === 'dark' ? t : 'system' }
+  const applyTheme = t => {
+    const root = document.documentElement
+    if (t === 'system') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t)
+    try { if (t === 'system') localStorage.removeItem(THEME_KEY); else localStorage.setItem(THEME_KEY, t) } catch (e) { /* private window: the choice resets */ }
+  }
   /** System, Light or Dark: sets data-theme on <html> (the head script applies the saved choice before first paint). */
   function ThemeSwitch({ onChange }) {
-    const [theme, setTheme] = React.useState(() => { const t = loadPref(THEME_KEY, ''); return t === 'light' || t === 'dark' ? t : 'system' })
-    const pick = t => {
-      setTheme(t)
-      const root = document.documentElement
-      if (t === 'system') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t)
-      try { if (t === 'system') localStorage.removeItem(THEME_KEY); else localStorage.setItem(THEME_KEY, t) } catch (e) { /* private window: the choice resets */ }
-      onChange()
-    }
+    const [theme, setTheme] = React.useState(themeNow)
+    const pick = t => { setTheme(t); applyTheme(t); onChange() }
     const b = (t, label) => h('button', { 'aria-pressed': theme === t, onClick: () => pick(t) }, label)
     return h('div', { className: 'q-tabs q-tabs-sm q-tabs-full', role: 'group', 'aria-label': 'Theme' }, b('system', 'System'), b('light', 'Light'), b('dark', 'Dark'))
+  }
+
+  /**
+   * The collapsed sidebar: the brand, the tool, one icon per folder with a live session (the shown one marked),
+   * a Needs you mark, then the theme and the button that opens the full sidebar again.
+   */
+  function NavRail({ data, shownId, selfId, selfG, onPick, onAgent, onExpand, onTheme }) {
+    const [theme, setTheme] = React.useState(themeNow)
+    const list = (data && Array.isArray(data.sessions)) ? data.sessions : []
+    const groups = []
+    for (const s of list) {
+      if (!(s.self || s.activity !== 'ended' || s.id === shownId)) continue
+      const key = s.cwd || '?'
+      let gr = groups.find(x => x.key === key)
+      if (!gr) { gr = { key, name: baseOf(s.cwd) || 'unknown folder', cwd: s.cwd, n: 0, on: false, active: false }; groups.push(gr) }
+      gr.n++
+      if (s.id === shownId) gr.on = true
+      if (s.self || s.activity === 'active') gr.active = true
+    }
+    const asking = selfG ? selfG.order.map(id => selfG.agents[id]).filter(a => a && needsYou(a)) : []
+    // Open the full sidebar with this folder's group unfolded (Nav reads the saved folds when it mounts).
+    const openGroup = key => {
+      try { const v = JSON.parse(loadPref(GROUPS_KEY, '{}')); savePref(GROUPS_KEY, JSON.stringify({ ...(v && typeof v === 'object' && !Array.isArray(v) ? v : {}), [key]: true })) } catch (e) { savePref(GROUPS_KEY, JSON.stringify({ [key]: true })) }
+      onExpand()
+    }
+    const NEXT = { system: 'light', light: 'dark', dark: 'system' }
+    const cycle = () => { const t = NEXT[theme]; setTheme(t); applyTheme(t); onTheme() }
+    const rb = (props, ...kids) => h('button', { className: 'rb', ...props }, ...kids)
+    return h('nav', { className: 'nrail', 'aria-label': 'Sessions (collapsed)' },
+      rb({ title: 'q-harness: show sessions', 'aria-label': 'Show sessions', onClick: onExpand }, h('span', { className: 'q-logo' }, h('img', { src: 'icon.svg', alt: '' }))),
+      rb({ className: 'rb on', title: 'q-graph', 'aria-current': 'page' }, icon('graph')),
+      asking.length ? rb({ title: 'Needs you: ' + asking.map(a => a.label).join(', '), 'aria-label': 'Needs you (' + asking.length + ')', onClick: () => { onPick(selfId); onAgent(asking[0].id) } }, h('span', { className: 'q-mark q-mark-needs', style: { position: 'static', width: 10, height: 10 } })) : null,
+      h('hr'),
+      h('div', { className: 'rgrp' }, groups.map(gr => rb({ key: gr.key, className: 'rb' + (gr.on ? ' on' : ''), title: gr.name + ' (' + gr.n + (gr.active ? ', active' : '') + ')\n' + tildeOf(gr.cwd), 'aria-label': gr.name, onClick: () => openGroup(gr.key) },
+        h('span', { className: 'nav-ic', style: { '--f': hueOf(gr.name) }, 'aria-hidden': true }, gr.name.slice(0, 1).toUpperCase()),
+        gr.active ? h('span', { className: 'q-mark q-mark-ok', 'aria-hidden': true }) : null))),
+      h('hr'),
+      rb({ title: 'Theme: ' + theme + ' (click for ' + NEXT[theme] + ')', 'aria-label': 'Theme: ' + theme, onClick: cycle }, icon(theme === 'light' ? 'sun' : theme === 'dark' ? 'moon' : 'monitor')),
+      rb({ title: 'Show sessions', 'aria-label': 'Show sessions', onClick: onExpand }, icon('chevR')))
   }
 
   /**
@@ -1207,7 +1826,7 @@ details.fold.sec[open]>summary{margin-bottom:6px}
       h('div', { className: 'q-sb-head' },
         h('div', { className: 'q-brand' },
           h('span', { className: 'q-logo' }, h('img', { src: 'icon.svg', alt: '' })),
-          h('div', { className: 'q-brand-tx' }, h('b', null, 'q-harness'), h('small', null, 'q-graph')),
+          h('div', { className: 'q-brand-tx' }, h('b', null, 'q-harness')),
           h('button', { className: 'q-btn q-btn-ghost q-btn-icon q-btn-xs', 'aria-label': 'Hide sessions', title: 'Hide sessions', onClick: onHide }, icon('chevL')))),
       h('div', { className: 'q-sb-body' },
         h('div', { className: 'q-sb-group' },
@@ -1270,6 +1889,9 @@ details.fold.sec[open]>summary{margin-bottom:6px}
     const other = useOther(sid)
     const g = sid ? (other && other.graph) || null : (snap && snap.graph) || null
     const [sel, setSel] = React.useState(null)
+    // The harness graph in place of the session graph; only a session recorded live has a harness.
+    const [hzOpen, setHzOpen] = React.useState(false)
+    const hzOn = hzOpen && !!(g && g.harness)
     // Folded cards, kept per session in this browser.
     const foldKey = 'q-graph.fold.' + (sid || selfId || 'self')
     const [folded, setFolded] = React.useState(() => new Set())
@@ -1306,6 +1928,7 @@ details.fold.sec[open]>summary{margin-bottom:6px}
       if (g) { const up = new Set(ancestorsOf(g, id)); setFolded(s => ([...s].some(x => up.has(x)) ? keepFolds(new Set([...s].filter(x => !up.has(x)))) : s)) }
       setSel(id)
     }
+    const showFromHarness = id => { setHzOpen(false); showAgent(id) }
     // Working filter (remembered in this browser): hide agents that are done or idle. Re-frame on toggle, as the tree changes shape.
     const [working, setWorkingOnly] = React.useState(() => loadPref(WORK_KEY, '0') === '1')
     const setWorking = on => { setWorkingOnly(on); savePref(WORK_KEY, on ? '1' : '0'); framed.current = false }
@@ -1412,16 +2035,21 @@ details.fold.sec[open]>summary{margin-bottom:6px}
         h('span', { title: cur ? tildeOf(cur.cwd) : '' }, cur ? baseOf(cur.cwd) || 'unknown folder' : 'Sessions'),
         icon('chevR'),
         h('span', { className: 'q-cur', title }, title),
+        hzOn ? icon('chevR') : null,
+        hzOn ? h('span', { className: 'q-cur' }, 'Harness') : null,
         meta ? h('span', { className: 'meta' }, meta) : null),
       badge,
-      g ? h(ViewSwitch, { working, setWorking, hidden }) : null,
+      g && !hzOn ? h(ViewSwitch, { working, setWorking, hidden }) : null,
       counts)
 
     let body
+    const mode = g ? h(ModeSwitch, { harness: hzOn, hz: g.harness, onChange: on => { setHzOpen(on); framed.current = false } }) : null
     if (!g) body = h('div', { className: 'empty' }, sid ? (other && other.error ? other.error : 'Reading the session from its transcripts…') : 'Waiting for the session\'s first snapshot…')
+    else if (hzOn) body = h(HarnessView, { g, now, mode, onShowAgent: showFromHarness, sideW, onResize: resize, pinned, togglePin })
     else body = h('div', { className: 'row' },
       h('div', { className: 'canvas', ref: canvas },
         h('div', { className: 'ovl' },
+          mode,
           h('span', { className: 'legend', 'aria-label': 'Colours' }, LEGEND.map(([v, n]) => h('span', { key: n }, h('i', { className: 'q-dot', style: { '--k': 'var(' + v + ')' } }), n))),
           h('span', { className: 'tools' },
             h('button', { className: 'q-btn q-btn-outline q-btn-sm', title: 'Collapse every branch whose agents are all done', onClick: foldDone }, 'Collapse done'),
@@ -1452,11 +2080,13 @@ details.fold.sec[open]>summary{margin-bottom:6px}
 
     // Wide: the sidebar shows or collapses. Narrow: it is a drawer that .q-open slides in, over a scrim.
     return h('div', { className: 'q-shell' + (narrow && navOpen ? ' q-open' : '') + (!narrow && !navOpen ? ' q-collapsed' : '') },
-      h(Nav, { data: sessions, selfId, shownId: sid || selfId, selfG: snap && snap.graph, shownG: g, now, onPick: choose, onAgent: showAgent, onHide: () => (narrow ? setNavOpen(false) : setNav(false)), onTheme: () => setScheme(n => n + 1) }),
+      !narrow && !navOpen
+        ? h(NavRail, { data: sessions, selfId, shownId: sid || selfId, selfG: snap && snap.graph, onPick: choose, onAgent: showAgent, onExpand: () => setNav(true), onTheme: () => setScheme(n => n + 1) })
+        : h(Nav, { data: sessions, selfId, shownId: sid || selfId, selfG: snap && snap.graph, shownG: g, now, onPick: choose, onAgent: showAgent, onHide: () => (narrow ? setNavOpen(false) : setNav(false)), onTheme: () => setScheme(n => n + 1) }),
       h('div', { className: 'q-scrim', onClick: () => setNavOpen(false), 'aria-hidden': true }),
       h('main', { className: 'q-inset' }, header, h('div', { className: 'body' }, body)))
   }
-  const FRAME_MIN = 0.9, FRAME_PAD = 16, FRAME_TOP = 56, NODE_W = { agent: 284, use: 206, sum: 240, harness: 336 }
+  const FRAME_MIN = 0.9, FRAME_PAD = 16, FRAME_TOP = 56, NODE_W = { agent: 284, use: 206, sum: 240 }
 
   app.innerHTML = ''
   ReactDOM.createRoot(app).render(h(App))

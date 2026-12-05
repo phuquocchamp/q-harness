@@ -81,6 +81,24 @@ export type Harness = {
   mcpServers: string[]
   /** Custom agents the Agent tool describes. */
   agents: number
+  /** Each piece by name and where it comes from, for the viewer's harness graph. Absent in graphs recorded before 0.3.0. */
+  items?: HarnessItem[]
+}
+
+export type HarnessKind = 'rule' | 'hook' | 'skill' | 'agent' | 'mcp'
+
+/**
+ * One piece of the harness. `source` says where it comes from: `project`, `user`, `local`, `managed`,
+ * `memory` (auto-memory), `settings` (merged settings hooks), `plugin:<name>`, `connector` (claude.ai),
+ * `mcp config`, `built-in`, or the engine's own word when it is none of these.
+ */
+export type HarnessItem = {
+  kind: HarnessKind
+  /** A rule's absolute path, a hook's event, a skill's, agent's or MCP server's name. */
+  name: string
+  source: string
+  /** Hooks only: how many the event has. */
+  count?: number
 }
 
 /** Messages sent between two agents (SendMessage), counted per direction. */

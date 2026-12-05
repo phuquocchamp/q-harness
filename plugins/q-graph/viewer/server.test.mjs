@@ -64,7 +64,8 @@ before(async () => {
   writeFileSync(join(freshDir, 'snapshot.json'), '{}')
 
   child = spawn(process.execPath, [join(here, 'server.mjs')], {
-    env: { ...process.env, Q_GRAPH_PROJECTS_ROOT: projects, Q_GRAPH_TEST: '1' },
+    // HOME points at a folder of the test's own, so the harness file lookup never reads the real ~/.claude.
+    env: { ...process.env, HOME: join(base, 'home'), Q_GRAPH_PROJECTS_ROOT: projects, Q_GRAPH_TEST: '1' },
     stdio: ['ignore', 'pipe', 'inherit'],
   })
   info = await new Promise((resolve, reject) => {
@@ -277,4 +278,57 @@ test('a Workflow run: its agents are read from subagents/workflows/<runId>/ and 
   assert.deepEqual([agent.parentId, agent.label, agent.runId], ['wf_t1.Verify', 'check one claim', 'wf_t1'])
   assert.deepEqual(g.order.filter(id => g.agents[id].parentId === 'wf_t1').map(id => [id, g.agents[id].type, g.agents[id].status]), [['wf_t1.Scan', 'phase', 'idle'], ['wf_t1.Verify', 'phase', 'running']])
   assert.equal(g.order.length, SUBAGENTS + 5)
+})
+
+test('GET /harness-file reads the file behind a piece of the harness, and only a piece the harness lists', async () => {
+  const home = join(base, 'home')
+  const rule = join(base, 'rules', 'conventions.md')
+  mkdirSync(dirname(rule), { recursive: true })
+  writeFileSync(rule, 'Use English.')
+  writeFileSync(join(base, 'rules', 'secret.md'), 'not listed')
+  mkdirSync(join(home, '.claude', 'skills', 'notes'), { recursive: true })
+  writeFileSync(join(home, '.claude', 'skills', 'notes', 'SKILL.md'), '---\nname: notes\n---\nTake notes.')
+  const plugin = join(base, 'cache', 'q-engine', '1.0.0')
+  mkdirSync(join(plugin, 'agents'), { recursive: true })
+  writeFileSync(join(plugin, 'agents', 'swe-engineer.md'), 'You are an engineer.')
+  mkdirSync(join(home, '.claude', 'plugins'), { recursive: true })
+  writeFileSync(join(home, '.claude', 'plugins', 'installed_plugins.json'), JSON.stringify({ version: 2, plugins: { 'q-engine@q-harness': [{ scope: 'user', installPath: plugin }] } }))
+  const items = [
+    { kind: 'rule', name: rule, source: 'project' },
+    { kind: 'skill', name: 'notes', source: 'user' },
+    { kind: 'agent', name: 'q-engine:swe-engineer', source: 'plugin:q-engine' },
+    { kind: 'skill', name: '../../etc', source: 'user' },
+    { kind: 'mcp', name: 'context7', source: 'mcp config' },
+  ]
+  writeFileSync(info.file, JSON.stringify({ transcript: session, graph: { harness: { rules: [rule], hooks: {}, skills: 1, mcpServers: ['context7'], agents: 1, items } } }))
+  const file = async (kind, name, source) => JSON.parse((await get(`/harness-file?kind=${kind}&name=${encodeURIComponent(name)}&source=${encodeURIComponent(source)}`)).body)
+  try {
+    assert.equal((await file('rule', rule, 'project')).text, 'Use English.')
+    assert.match((await file('skill', 'notes', 'user')).text, /Take notes/)
+    assert.equal((await file('agent', 'q-engine:swe-engineer', 'plugin:q-engine')).text, 'You are an engineer.')
+    // Not in the harness, a name that would leave its folder, and a kind with no file: refused.
+    assert.ok((await file('rule', join(base, 'rules', 'secret.md'), 'project')).error)
+    assert.ok((await file('skill', '../../etc', 'user')).error)
+    assert.ok((await file('mcp', 'context7', 'mcp config')).error)
+  } finally {
+    writeFileSync(info.file, JSON.stringify({ transcript: session }))
+  }
+})
+
+test('GET /harness-scopes names the project and the scope whose settings enable each plugin', async () => {
+  const home = join(base, 'home')
+  mkdirSync(join(home, '.claude'), { recursive: true })
+  writeFileSync(join(home, '.claude', 'settings.json'), JSON.stringify({ enabledPlugins: { 'q-engine@q-harness': true, 'old@q-harness': false, 'audit-loop@dir': true } }))
+  // Installed under one name, its manifest (and so its pieces) under another.
+  const manifest = join(home, '.claude', 'plugins', 'cache', 'dir', 'audit-loop', '1.0.0', '.claude-plugin')
+  mkdirSync(manifest, { recursive: true })
+  writeFileSync(join(manifest, 'plugin.json'), JSON.stringify({ name: 'team-audit' }))
+  const s = JSON.parse((await get('/harness-scopes')).body)
+  // The session's cwd comes from its transcript: /work/demo.
+  assert.equal(s.project, 'demo')
+  assert.equal(s.plugins['q-engine'], 'user')
+  assert.equal(s.plugins.old, undefined)
+  assert.equal(s.plugins['audit-loop'], 'user')
+  assert.equal(s.plugins['team-audit'], 'user')
+  assert.equal((await get('/harness-scopes', { token: null })).status, 401)
 })
