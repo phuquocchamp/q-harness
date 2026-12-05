@@ -4,7 +4,7 @@
 
 **A prompt and English coach for people who code by prompting in their second language.** It finds the habits that cost you extra turns and rewrites your own prompts to show the fix.
 
-**Version** 0.3.0 · Part of [q-harness](../../README.md) · [Full reference](docs/reference.md)
+**Version** 0.3.1 · Part of [q-harness](../../README.md) · [Full reference](docs/reference.md)
 
 ## Review your prompts
 

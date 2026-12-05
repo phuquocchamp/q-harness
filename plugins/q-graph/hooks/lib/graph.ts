@@ -1,7 +1,7 @@
 // The session graph: one node per agent loop (main, subagents, teammates) and the messages between
 // them. Pure reducers, so every hook in register.tsx is a one-line update and everything is testable.
 
-import type { AgentKind, AgentNode, Harness, InFlightCall, NodeStatus, SessionGraph, UseKind } from '../../types'
+import type { AgentKind, AgentNode, Harness, HarnessItem, InFlightCall, NodeStatus, SessionGraph, UseKind } from '../../types'
 
 export const MAIN = 'main'
 
@@ -386,10 +386,35 @@ export const toolSummary = (a: AgentNode) =>
 
 /** The `context.breakdown` fields of `$.session.usage` the harness card reads. */
 export type HarnessBreakdown = {
-  memoryFiles?: readonly { path: string }[]
+  memoryFiles?: readonly { path: string; type?: string }[]
   mcpTools?: readonly { serverName: string }[]
-  agents?: readonly unknown[]
-  skills?: { totalSkills: number }
+  agents?: readonly { agentType?: string; source?: string }[]
+  skills?: { totalSkills: number; skillFrontmatter?: readonly { name: string; source?: string; pluginName?: string }[] }
+}
+
+/** The engine's words for where a skill, agent or memory file was defined, as the harness graph groups them. */
+const SOURCE_WORD: Readonly<Record<string, string>> = {
+  project: 'project', projectsettings: 'project', user: 'user', usersettings: 'user', local: 'local', localsettings: 'local',
+  managed: 'managed', policysettings: 'managed', automem: 'memory', 'built-in': 'built-in', builtin: 'built-in',
+}
+const sourceWord = (s: string | undefined): string => (s ? (SOURCE_WORD[s.toLowerCase()] ?? s) : 'unknown')
+
+/**
+ * Where an MCP server comes from, by its name as the tool names spell it: `claude_ai_Linear` (or
+ * `claude.ai Linear`) is a claude.ai connector, `plugin_<plugin>_<server>` (or `plugin:<plugin>:<server>`) a plugin's.
+ */
+export const mcpSource = (server: string): string => {
+  if (/^claude[._ ]ai[_ ]/i.test(server)) return 'connector'
+  const p = /^plugin[_:]([^_:]+)[_:]/.exec(server)
+  return p?.[1] ? `plugin:${p[1]}` : 'mcp config'
+}
+
+/** Where a skill or agent comes from: its plugin when it has one (`q-engine:swe-core` names its plugin too). */
+const defSource = (name: string, source: string | undefined, plugin: string | undefined): string => {
+  if (plugin) return `plugin:${plugin}`
+  const i = name.indexOf(':')
+  if (source === 'plugin' && i > 0) return `plugin:${name.slice(0, i)}`
+  return sourceWord(source)
 }
 
 /** The harness card from the merged settings (`hooks`) and the context breakdown. */
@@ -402,12 +427,21 @@ export const harnessFrom = (settings: { hooks?: unknown }, breakdown: HarnessBre
       if (n > 0) hooks[event] = n
     }
   }
+  const mcpServers = [...new Set((breakdown.mcpTools ?? []).map(t => t.serverName))]
+  const items: HarnessItem[] = [
+    ...(breakdown.memoryFiles ?? []).map((f): HarnessItem => ({ kind: 'rule', name: f.path, source: sourceWord(f.type) })),
+    ...Object.entries(hooks).map(([event, count]): HarnessItem => ({ kind: 'hook', name: event, source: 'settings', count })),
+    ...(breakdown.skills?.skillFrontmatter ?? []).map((s): HarnessItem => ({ kind: 'skill', name: s.name, source: defSource(s.name, s.source, s.pluginName) })),
+    ...(breakdown.agents ?? []).flatMap((a): HarnessItem[] => (a.agentType ? [{ kind: 'agent', name: a.agentType, source: defSource(a.agentType, a.source, undefined) }] : [])),
+    ...mcpServers.map((s): HarnessItem => ({ kind: 'mcp', name: s, source: mcpSource(s) })),
+  ]
   return {
     rules: (breakdown.memoryFiles ?? []).map(f => f.path),
     hooks,
     skills: breakdown.skills?.totalSkills ?? 0,
-    mcpServers: [...new Set((breakdown.mcpTools ?? []).map(t => t.serverName))],
+    mcpServers,
     agents: breakdown.agents?.length ?? 0,
+    items,
   }
 }
 

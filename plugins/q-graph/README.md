@@ -4,7 +4,7 @@
 
 **Which agents are running, which one is stuck, and which one is waiting for me?** q-graph draws every agent of the session (subagents, teammates, Workflow runs) as a live tree.
 
-**Version** 0.2.2 · Part of [q-harness](../../README.md) · [Full reference](docs/reference.md) · [Design and roadmap](https://claude.ai/artifact/9r76tdnMNXSqDuBbkEND56)
+**Version** 0.3.0 · Part of [q-harness](../../README.md) · [Full reference](docs/reference.md) · [Design and roadmap](https://claude.ai/artifact/9r76tdnMNXSqDuBbkEND56)
 
 ## What you get
 
@@ -13,6 +13,7 @@
 - **Graph pane**: the agent tree with model, time, status and tokens, and what each agent used (tools, skills, MCP servers, rules).
 - **Workflow runs**: one card per run and per phase, with progress like `7/8 agents · Verify`.
 - **Browser viewer**: an interactive version of the graph. Click any node for its prompt, result, tokens and every tool call. A sidebar lists every session of the last 7 days on this machine.
+- **Harness graph**: a Workflow | Harness switch on the canvas shows the project's harness (rules, hooks, skills, agents, MCP servers) by source or by kind, with what this session used in green.
 
 ## Commands
 

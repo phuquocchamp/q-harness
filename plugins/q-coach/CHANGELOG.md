@@ -6,6 +6,11 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-03
+
+### Fixed
+- Tab applies the tip again. The typeahead row was drawn unhighlighted beneath the engine's rows, and no row is asked for after a space, so Tab did nothing. The mod now takes the Tab key itself when a phrase with a fix ends at the caret or one space before it; any other Tab goes on to Claude Code.
+
 ## [0.3.0] - 2026-11-30
 
 ### Added

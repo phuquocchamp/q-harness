@@ -10,7 +10,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, ThemeKey } from 'claude-code'
 
 import type { CoachMiss, CoachMode } from '../types'
-import { applyFix, countTerms, decorate, emptyStats, findMisses, formatStats, isMode, parseCounts, parseStats, parseStringList, projectTerms, RULES, sameMiss, suggestFor, tabRowFor, topMiss } from './lib/terms'
+import { applyFix, countTerms, decorate, emptyStats, findMisses, formatStats, isMode, parseCounts, parseStats, parseStringList, projectTerms, RULES, sameMiss, suggestFor, tabFixAt, tabRowFor, topMiss } from './lib/terms'
 import type { Kind, Miss, RuleStats, TabRow } from './lib/terms'
 
 const modeAtom = atom({ plugin: 'q-coach', key: 'mode' } as const, 'shadow' as CoachMode)
@@ -165,6 +165,25 @@ export const register: Register = (on, options) => {
       // The draft stays as the person left it.
     }
     return r
+  })
+
+  // Tab right after a phrase with a fix (or after the one space that follows it) applies the fix.
+  // Any other Tab goes on to the engine untouched.
+  on('ui.key', { component: 'Prompt', key: 'tab' }, async ($, e, next) => {
+    if (e.shift || e.ctrl || e.meta) return next(e)
+    try {
+      if ((await read($, modeAtom)) !== 'on') return next(e)
+      const box = await $.prompt.read()
+      const fix = tabFixAt({ text: box.text, cursor: box.cursor, muted: new Set(await read($, mutedAtom)) })
+      if (!fix) return next(e)
+      pendingTab = undefined
+      await $.prompt.fill({ text: fix.text, mode: 'replace', cursor: fix.cursor })
+      void bump($, [{ id: fix.id, field: 'applied' }]).catch(() => undefined)
+      await retip($, fix.text)
+      return {}
+    } catch {
+      return next(e)
+    }
   })
 
   on('prompt.autocomplete', async ($, e, next) => {

@@ -17,6 +17,7 @@ import { configViaMod } from './config-bridge.mjs'
 import { ACTIONS, SAVE_KEYS, SAVE_SCOPES, VISION_MODELS, VISION_MODES, GROUP_ID, summaryOf } from './session.mjs'
 import { listRuns, loadFrame } from './history.mjs'
 import { resolvePlaywright } from './driver.mjs'
+import { asset } from './inspector/assets.mjs'
 
 export const DEFAULT_PORT = 8767
 const IDLE_MS = 15 * 60_000
@@ -28,7 +29,6 @@ const REPLY_MS = 3000
 const SESSION_ID = /^\d{8}-\d{6}-[0-9a-f]{4}:[a-z0-9-]+$/
 const KINDS = ['task', 'test', 'gate', 'flow']
 const TARGETS = ['chromium', 'chrome-cdp', 'electron']
-const STATIC = { '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'], '/q-theme.css': ['q-theme.css', 'text/css'], '/icon.svg': ['icon.svg', 'image/svg+xml'] }
 const MAX_FRAMES = 120
 const MAX_ENDED = 20
 /** Only the newest ended sessions keep their screenshots in memory. */
@@ -331,10 +331,8 @@ export async function startDash({ root, port = DEFAULT_PORT, log = line => conso
       return null
     }
     try {
-      if (req.method === 'GET' && STATIC[url.pathname]) {
-        const [f, type] = STATIC[url.pathname]
-        return send(200, readFileSync(new URL(`./inspector/${f}`, import.meta.url), 'utf8').replace('__TOKEN__', pageToken), type)
-      }
+      const page = req.method === 'GET' ? asset(url.pathname, pageToken) : null
+      if (page) return send(200, page[0], page[1])
       if (url.pathname.startsWith('/rpc/')) return await rpc(req, res, url, { send, fail, body, jsonBody })
       if (url.pathname.startsWith('/api/')) return await api(req, res, url, { send, fail, jsonBody, origin })
       send(404, 'Not found', 'text/plain')

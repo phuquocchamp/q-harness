@@ -56,6 +56,7 @@ const PAGE = ['index.html', 'text/html; charset=utf-8']
 const ASSETS = {
   '/reactflow-base.css': ['reactflow-base.css', 'text/css; charset=utf-8'],
   '/q-theme.css': ['q-theme.css', 'text/css; charset=utf-8'],
+  '/q-kit.css': ['q-kit.css', 'text/css; charset=utf-8'],
   '/icon.svg': ['icon.svg', 'image/svg+xml'],
   '/fonts/Geist-Variable.woff2': ['fonts/Geist-Variable.woff2', 'font/woff2'],
   '/fonts/GeistMono-Variable.woff2': ['fonts/GeistMono-Variable.woff2', 'font/woff2'],
@@ -420,6 +421,147 @@ const sessionGraph = id => {
   return { session: id, graph: graphFromTimeline(t, { active }), active }
 }
 
+/** A name that is safe as one path segment: no separators, no `..`. */
+const SEGMENT = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,120}$/
+/** The most of a harness file the page gets. */
+const FILE_MAX = 200_000
+
+/** Where each installed plugin lives, by name: `installed_plugins.json` (`<plugin>@<marketplace>` → installs). */
+const pluginDirs = (name, cwd) => {
+  let index
+  try {
+    index = JSON.parse(readFileSync(join(homedir(), '.claude', 'plugins', 'installed_plugins.json'), 'utf8'))
+  } catch {
+    return []
+  }
+  const dirs = []
+  for (const [key, installs] of Object.entries(index?.plugins ?? {})) {
+    if (key.split('@')[0] !== name || !Array.isArray(installs)) continue
+    // An install for this project first, then the others.
+    const mine = installs.filter(i => i?.projectPath && i.projectPath === cwd)
+    for (const i of [...mine, ...installs]) if (typeof i?.installPath === 'string' && isAbsolute(i.installPath)) dirs.push(i.installPath)
+  }
+  return [...new Set(dirs)]
+}
+
+/** The first candidate that is a regular file, read up to FILE_MAX. */
+const firstFile = paths => {
+  for (const path of paths) {
+    try {
+      const st = statSync(path)
+      if (!st.isFile()) continue
+      const text = readFileSync(path, 'utf8')
+      return { path, text: text.slice(0, FILE_MAX), truncated: text.length > FILE_MAX }
+    } catch {
+      // Not there: try the next place.
+    }
+  }
+  return null
+}
+
+/** The folder this viewer's own session runs in, from its transcript; null before the first write. */
+const ownCwd = () => {
+  try {
+    const t = underProjects(ownSession().transcript)
+    const cwd = t ? infoOf(t, statSync(t))?.cwd : null
+    return typeof cwd === 'string' && isAbsolute(cwd) ? cwd : null
+  } catch {
+    return null
+  }
+}
+
+/** Settings files that can enable a plugin, narrowest last: a later one decides where a plugin is enabled. */
+const MANAGED_SETTINGS = ['/Library/Application Support/ClaudeCode/managed-settings.json', '/etc/claude-code/managed-settings.json']
+
+/** `name@marketplace` as the names its pieces may carry: the install name and each cached version's manifest name. */
+const pluginNames = key => {
+  const [name, market] = key.split('@')
+  const names = new Set([name])
+  if (!market) return names
+  const dir = join(homedir(), '.claude', 'plugins', 'cache', market, name)
+  let versions = []
+  try {
+    versions = readdirSync(dir)
+  } catch {
+    return names
+  }
+  for (const v of versions) {
+    try {
+      const m = JSON.parse(readFileSync(join(dir, v, '.claude-plugin', 'plugin.json'), 'utf8'))?.name
+      if (typeof m === 'string' && m) names.add(m)
+    } catch {}
+  }
+  return names
+}
+
+/**
+ * GET /harness-scopes: the project this viewer's own session runs in, and for each plugin the scope whose
+ * settings enable it (`user`, `project`, `local`, `managed`), so the harness graph hangs it under that scope.
+ */
+const harnessScopes = () => {
+  const cwd = ownCwd()
+  const layers = [
+    ['user', join(homedir(), '.claude', 'settings.json')],
+    ...(cwd ? [['project', join(cwd, '.claude', 'settings.json')], ['local', join(cwd, '.claude', 'settings.local.json')]] : []),
+    ...MANAGED_SETTINGS.map(f => ['managed', f]),
+  ]
+  const plugins = {}
+  for (const [scope, path] of layers) {
+    let enabled
+    try {
+      enabled = JSON.parse(readFileSync(path, 'utf8'))?.enabledPlugins
+    } catch {
+      continue
+    }
+    if (!enabled || typeof enabled !== 'object') continue
+    for (const [key, on] of Object.entries(enabled)) {
+      // A plugin's pieces carry its manifest name, which can differ from its install name
+      // (security-audit-loop-by-ateam ships as ateam-security-audit): record both.
+      for (const name of pluginNames(key)) {
+        if (on === true) plugins[name] = scope
+        else if (on === false) delete plugins[name]
+      }
+    }
+  }
+  return { cwd, project: cwd ? basename(cwd) : null, plugins }
+}
+
+/**
+ * GET /harness-file?kind=&name=&source=: the file behind a piece of this viewer's own session harness (a
+ * rule's file, a skill's SKILL.md, an agent's .md). The piece must be in the snapshot's harness, and the
+ * file is found by its name in the places Claude Code loads it from; a path from the page is never read.
+ */
+const harnessFile = (kind, name, source) => {
+  let snap = null
+  try {
+    snap = JSON.parse(readSnapshot() ?? 'null')
+  } catch {
+    // Half-written: answered as not found.
+  }
+  const hz = snap?.graph?.harness
+  if (!hz) return { error: 'this session has no harness yet' }
+  const items = Array.isArray(hz.items) ? hz.items : (hz.rules ?? []).map(r => ({ kind: 'rule', name: r, source: 'unknown' }))
+  const it = items.find(x => x?.kind === kind && x.name === name && x.source === source)
+  if (!it) return { error: 'not in this session\'s harness' }
+  if (kind === 'rule') {
+    // The context already carries this file; read it only if it is still a markdown file.
+    if (typeof name !== 'string' || !isAbsolute(name) || !/\.md$/i.test(name)) return { error: 'not a markdown file' }
+    return firstFile([name]) ?? { error: 'file not found' }
+  }
+  if (kind !== 'skill' && kind !== 'agent') return { error: `a ${kind} has no file of its own` }
+  const plugin = source.startsWith('plugin:') ? source.slice(7) : ''
+  const short = plugin && name.startsWith(plugin + ':') ? name.slice(plugin.length + 1) : name.split(':').pop()
+  if (!SEGMENT.test(short) || (plugin && !SEGMENT.test(plugin))) return { error: 'unexpected name' }
+  const cwd = ownCwd()
+  const roots = [
+    ...(plugin ? pluginDirs(plugin, cwd) : []),
+    ...(source === 'project' || source === 'local' || !plugin ? (cwd && isAbsolute(cwd) ? [join(cwd, '.claude')] : []) : []),
+    ...(source === 'user' || !plugin ? [join(homedir(), '.claude')] : []),
+  ]
+  const rel = kind === 'skill' ? ['skills', short, 'SKILL.md'] : ['agents', short + '.md']
+  return firstFile(roots.map(r => join(r, ...rel))) ?? { error: `${kind} file not found` }
+}
+
 const json = (res, body) => res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(body))
 
 const send = (res, text) => res.write(`data: ${text.replace(/\n/g, '')}\n\n`)
@@ -487,6 +629,26 @@ const server = createServer((req, res) => {
       body = sid && !transcript ? emptyDetail(agent, 'unknown session') : detail(agent, url.searchParams.get('use'), transcript)
     } catch (e) {
       body = emptyDetail(agent, `detail failed: ${e?.message ?? e}`)
+    }
+    json(res, body)
+    return
+  }
+  if (url.pathname === '/harness-scopes') {
+    let body
+    try {
+      body = harnessScopes()
+    } catch (e) {
+      body = { cwd: null, project: null, plugins: {}, error: `harness scopes failed: ${e?.message ?? e}` }
+    }
+    json(res, body)
+    return
+  }
+  if (url.pathname === '/harness-file') {
+    let body
+    try {
+      body = harnessFile(url.searchParams.get('kind') || '', url.searchParams.get('name') || '', url.searchParams.get('source') || '')
+    } catch (e) {
+      body = { error: `harness file failed: ${e?.message ?? e}` }
     }
     json(res, body)
     return

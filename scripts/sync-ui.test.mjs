@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
-import { COPIES, ICONS, THEME, header, sync } from './sync-ui.mjs'
+import { COPIES, FONTS, ICONS, KIT, THEME, header, isVerbatim, sync } from './sync-ui.mjs'
 
 const ICON = `${ICONS}/q-x.svg`
 const copies = [
@@ -49,6 +49,23 @@ test('check lists drifted or missing copies without fixing them', () => {
   assert.deepEqual(sync({ root, copies, check: true }), [])
 })
 
-test('every plugin icon copy has a source in the icons folder', () => {
-  for (const { source } of COPIES) assert.ok(source === THEME || source.startsWith(`${ICONS}/`), source)
+test('a font copy is byte for byte, with no header', () => {
+  const font = `${FONTS}/F.woff2`
+  const bytes = Buffer.from([0x77, 0x4f, 0x46, 0x32, 0x00, 0xff, 0xfe, 0x80])
+  mkdirSync(join(root, FONTS), { recursive: true })
+  writeFileSync(join(root, font), bytes)
+  const fonts = [{ source: font, target: 'plugins/a/fonts/F.woff2' }]
+  assert.deepEqual(sync({ root, copies: fonts }), ['plugins/a/fonts/F.woff2'])
+  assert.ok(readFileSync(join(root, 'plugins/a/fonts/F.woff2')).equals(bytes))
+  assert.deepEqual(sync({ root, copies: fonts, check: true }), [])
+})
+
+test('every plugin copy has a known source', () => {
+  for (const { source } of COPIES) assert.ok([THEME, KIT].includes(source) || source.startsWith(`${ICONS}/`) || source.startsWith(`${FONTS}/`), source)
+})
+
+test('only font files are copied verbatim', () => {
+  assert.ok(isVerbatim(`${FONTS}/Geist-Variable.woff2`))
+  assert.ok(!isVerbatim(THEME))
+  assert.ok(!isVerbatim(KIT))
 })

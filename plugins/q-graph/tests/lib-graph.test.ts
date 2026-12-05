@@ -160,9 +160,33 @@ test('the harness card counts settings hooks per event, memory files, skills, MC
     { hooks: { PreToolUse: [{ matcher: 'Bash', hooks: [{ type: 'command' }, { type: 'command' }] }], Stop: [{ hooks: [{ type: 'command' }] }], Bad: 'x' } },
     { memoryFiles: [{ path: '/home/me/.claude/CLAUDE.md' }, { path: '/repo/.claude/rules/docs.md' }], mcpTools: [{ serverName: 'context7' }, { serverName: 'context7' }, { serverName: 'linear' }], agents: [{}], skills: { totalSkills: 12 } },
   )
-  expect(h).toEqual({ rules: ['/home/me/.claude/CLAUDE.md', '/repo/.claude/rules/docs.md'], hooks: { PreToolUse: 2, Stop: 1 }, skills: 12, mcpServers: ['context7', 'linear'], agents: 1 })
+  expect(h).toMatchObject({ rules: ['/home/me/.claude/CLAUDE.md', '/repo/.claude/rules/docs.md'], hooks: { PreToolUse: 2, Stop: 1 }, skills: 12, mcpServers: ['context7', 'linear'], agents: 1 })
   expect(harnessLines(h)).toEqual(['rules 2: CLAUDE.md, docs.md', 'hooks 3: PreToolUse 2, Stop 1', 'skills 12', 'mcp 2: context7, linear', 'agents 1'])
-  expect(harnessFrom({})).toEqual({ rules: [], hooks: {}, skills: 0, mcpServers: [], agents: 0 })
+  expect(harnessFrom({})).toEqual({ rules: [], hooks: {}, skills: 0, mcpServers: [], agents: 0, items: [] })
+})
+
+test('the harness lists each piece with where it comes from, for the harness graph', () => {
+  const h = harnessFrom(
+    { hooks: { PostToolUse: [{ hooks: [{ type: 'command' }] }] } },
+    {
+      memoryFiles: [{ path: '/repo/.claude/rules/docs.md', type: 'Project' }, { path: '/home/me/.claude/CLAUDE.md', type: 'User' }],
+      mcpTools: [{ serverName: 'claude_ai_Linear' }, { serverName: 'plugin_desktop-commander_desktop-commander' }, { serverName: 'context7' }],
+      agents: [{ agentType: 'q-engine:swe-engineer', source: 'plugin' }, { agentType: 'helper', source: 'projectSettings' }, {}],
+      skills: { totalSkills: 2, skillFrontmatter: [{ name: 'swe-core', source: 'plugin', pluginName: 'q-engine' }, { name: 'release', source: 'projectSettings' }] },
+    },
+  )
+  expect(h.items).toEqual([
+    { kind: 'rule', name: '/repo/.claude/rules/docs.md', source: 'project' },
+    { kind: 'rule', name: '/home/me/.claude/CLAUDE.md', source: 'user' },
+    { kind: 'hook', name: 'PostToolUse', source: 'settings', count: 1 },
+    { kind: 'skill', name: 'swe-core', source: 'plugin:q-engine' },
+    { kind: 'skill', name: 'release', source: 'project' },
+    { kind: 'agent', name: 'q-engine:swe-engineer', source: 'plugin:q-engine' },
+    { kind: 'agent', name: 'helper', source: 'project' },
+    { kind: 'mcp', name: 'claude_ai_Linear', source: 'connector' },
+    { kind: 'mcp', name: 'plugin_desktop-commander_desktop-commander', source: 'plugin:desktop-commander' },
+    { kind: 'mcp', name: 'context7', source: 'mcp config' },
+  ])
 })
 
 test('a finished subagent stays finished on a late tool call; a failed teammate runs again', () => {

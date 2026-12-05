@@ -7,6 +7,14 @@ Entries before the first git tag were back-filled from commit history, so they h
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-03
+
+### Added
+- Dashboard: a System, Light or Dark switch in the sidebar footer.
+
+### Changed
+- Dashboard: the shared q-harness look in the style of shadcn/ui: a sidebar with the q-harness brand, a Tools group, the views and the sessions, then cards, badges, tables and alerts, set in Geist served by the dashboard itself.
+
 ## [0.11.0] - 2026-11-05
 
 ### Added
