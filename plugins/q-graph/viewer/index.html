@@ -1395,7 +1395,7 @@ details.fold.sec[open]>summary{margin-bottom:6px}
 
   const HZ_BY_KEY = 'q-graph.harnessBy'
   /** The harness graph: a canvas of its own with a toolbar, and its sidebar. */
-  function HarnessView({ g, now, mode, onShowAgent, sideW, onResize, pinned, togglePin }) {
+  function HarnessView({ g, now, mode, mem, onShowAgent, sideW, onResize, pinned, togglePin }) {
     const hz = g.harness
     const items = React.useMemo(() => hzItems(hz), [hz])
     const used = React.useMemo(() => hzUsed(g, items), [g, items])
@@ -1404,12 +1404,15 @@ details.fold.sec[open]>summary{margin-bottom:6px}
     const hotSig = hzHot(g, alias, now)
     const hot = React.useMemo(() => new Set(hotSig ? hotSig.split('\n') : []), [hotSig])
     const [by, setByNow] = React.useState(() => (loadPref(HZ_BY_KEY, 'source') === 'kind' ? 'kind' : 'source'))
-    const [q, setQ] = React.useState('')
-    const [usedOnly, setUsedOnly] = React.useState(false)
-    const [folded, setFolded] = React.useState(() => new Set())
-    const [openKinds, setOpenKinds] = React.useState(() => new Set())
-    const [opened, setOpened] = React.useState(() => new Set())
-    const [sel, setSel] = React.useState(null)
+    // `mem` outlives this view: switching Workflow | Harness and back keeps the filter, folds, selection and view.
+    const m = mem.current
+    const [q, setQ] = React.useState(() => m.q || '')
+    const [usedOnly, setUsedOnly] = React.useState(() => !!m.usedOnly)
+    const [folded, setFolded] = React.useState(() => m.folded || new Set())
+    const [openKinds, setOpenKinds] = React.useState(() => m.openKinds || new Set())
+    const [opened, setOpened] = React.useState(() => m.opened || new Set())
+    const [sel, setSel] = React.useState(() => m.sel || null)
+    React.useEffect(() => { Object.assign(mem.current, { q, usedOnly, folded, openKinds, opened, sel }) }, [q, usedOnly, folded, openKinds, opened, sel])
     const setBy = v => { setByNow(v); savePref(HZ_BY_KEY, v); setFolded(new Set()); setOpenKinds(new Set()); setOpened(new Set()); setSel(null) }
     const flip = set => id => set(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n })
     const onFold = React.useCallback(flip(setFolded), [])
@@ -1459,7 +1462,8 @@ details.fold.sec[open]>summary{margin-bottom:6px}
         h(RF.ReactFlow, {
           nodes, edges: built.edges, nodeTypes: hzNodeTypes, edgeTypes, minZoom: 0.2, maxZoom: 2,
           // Below the toolbar, which takes two rows on a narrow canvas.
-          defaultViewport: { x: FRAME_PAD, y: HZ_TOP, zoom: FRAME_MIN },
+          defaultViewport: m.vp || { x: FRAME_PAD, y: HZ_TOP, zoom: FRAME_MIN },
+          onMoveEnd: (_, vp) => { mem.current.vp = vp },
           nodesDraggable: false, nodesConnectable: false, panOnDrag: true, zoomOnScroll: true, zoomOnPinch: true,
           deleteKeyCode: null, selectionKeyCode: null, multiSelectionKeyCode: null,
           onNodesChange: changes => onNodesChange(changes.filter(c => c.type !== 'select' && c.type !== 'remove')),
@@ -1923,10 +1927,12 @@ details.fold.sec[open]>summary{margin-bottom:6px}
       return () => window.removeEventListener('resize', on)
     }, [])
     const rf = React.useRef(null), canvas = React.useRef(null), framed = React.useRef(false)
+    // Each canvas's pan and zoom (and the harness's folds and filter), so switching Workflow | Harness and back leaves both where they were.
+    const wfView = React.useRef(null), hzMem = React.useRef({})
     const moved = React.useRef(new Map())
     const [movedAny, setMovedAny] = React.useState(false)
     const choose = id => {
-      if ((id === selfId ? null : id) !== sid) { setSel(null); framed.current = false; moved.current.clear(); setMovedAny(false) }
+      if ((id === selfId ? null : id) !== sid) { setSel(null); framed.current = false; wfView.current = null; moved.current.clear(); setMovedAny(false) }
       setPick(id === selfId ? null : id)
       if (isNarrow()) setNavOpen(false)
     }
@@ -2050,9 +2056,9 @@ details.fold.sec[open]>summary{margin-bottom:6px}
       counts)
 
     let body
-    const mode = g ? h(ModeSwitch, { harness: hzOn, hz: g.harness, onChange: on => { setHzOpen(on); framed.current = false } }) : null
+    const mode = g ? h(ModeSwitch, { harness: hzOn, hz: g.harness, onChange: on => { if (on && rf.current) wfView.current = rf.current.getViewport(); setHzOpen(on) } }) : null
     if (!g) body = h('div', { className: 'empty' }, sid ? (other && other.error ? other.error : 'Reading the session from its transcripts…') : 'Waiting for the session\'s first snapshot…')
-    else if (hzOn) body = h(HarnessView, { g, now, mode, onShowAgent: showFromHarness, sideW, onResize: resize, pinned, togglePin })
+    else if (hzOn) body = h(HarnessView, { g, now, mode, mem: hzMem, onShowAgent: showFromHarness, sideW, onResize: resize, pinned, togglePin })
     else body = h('div', { className: 'row' },
       h('div', { className: 'canvas', ref: canvas },
         h('div', { className: 'ovl' },
@@ -2063,6 +2069,8 @@ details.fold.sec[open]>summary{margin-bottom:6px}
             h('button', { className: 'q-btn q-btn-outline q-btn-sm', title: 'Expand every collapsed card', disabled: !folded.size, onClick: unfoldAll }, 'Expand all'))),
         h(RF.ReactFlow, {
           nodes, edges, nodeTypes, edgeTypes, minZoom: 0.2, maxZoom: 2,
+          defaultViewport: wfView.current || undefined,
+          onMoveEnd: (_, vp) => { wfView.current = vp },
           onInit: inst => { rf.current = inst; setReady(n => n + 1) },
           onNodesChange: changes => {
             for (const c of changes) if (c.type === 'position' && c.position && !c.id.startsWith('use:') && !c.id.startsWith('sum:') && !c.id.startsWith('grp:')) { moved.current.set(c.id, c.position); if (!movedAny) setMovedAny(true) }

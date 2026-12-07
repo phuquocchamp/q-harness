@@ -14,6 +14,7 @@ Entries before the first git tag were back-filled from commit history, so they h
 - Viewer: the harness graph shows the session at work like the Workflow graph: a piece in use (a skill, rule or MCP server called in the last moment, a custom agent with a subagent still running) gets the running mark, and a dot runs along every edge from the root to it. A kind node shows its calls next to what was used (`1 used ×5`).
 
 ### Fixed
+- Viewer: switching Workflow | Harness and back keeps each canvas's pan and zoom, and the harness graph keeps its collapsed and expanded cards, open kinds, filter and selection; the workflow graph no longer jumps back to its first frame.
 - Viewer: in the sidebar, code blocks in rendered markdown wrap instead of scrolling sideways, so a skill's long frontmatter `description` shows in full.
 - Viewer: one md/raw switch in the sidebar head sets every text block (prompt, result, input, output, a skill's file) instead of a switch on each block; text that does not look like markdown stays raw. A JSON output keeps its own json/raw switch, on a row above the tree. The text uses the box's full width, with no empty strip on the right.
 
