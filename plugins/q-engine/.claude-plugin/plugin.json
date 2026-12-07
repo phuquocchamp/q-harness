@@ -1,6 +1,6 @@
 {
   "name": "q-engine",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "author": { "name": "phuquocchamp" },
   "description": "A software engineering team as subagents (product manager, product owner, architect, database, engineer, debugger, reviewer, verifier) that hand work to each other through files, with /q-engine:feature, /q-engine:reproduce-bug and /q-engine:interrogate workflows, coding-guideline, docs-sync, commit, benchmark-checklist and Playwright CLI skills, and an eval suite.",
   "homepage": "https://github.com/phuquocchamp/q-harness/tree/main/plugins/q-engine",

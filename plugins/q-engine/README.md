@@ -4,7 +4,7 @@
 
 **A small software team you can delegate to.** Eight subagents, one per role. Each works in its own context, so the reviewer didn't write the code. Work passes between them as files.
 
-**Version** 0.3.0 · Part of [q-harness](../../README.md) · [Full reference](docs/reference.md)
+**Version** 0.4.0 · Part of [q-harness](../../README.md) · [Full reference](docs/reference.md)
 
 ## Agents
 
@@ -31,6 +31,18 @@ Ask for one by role ("have the architect review this"), or use `@agent-q-engine:
 | `/q-engine:benchmark-checklist <claim>` | Vets a measured number before you report it |
 
 Skills Claude loads on its own: `swe-core` (surgical changes, stated assumptions), `swe-docs`, `swe-commit`, `playwright-cli`.
+
+## Rules
+
+A SessionStart hook loads the files in `rules/` into every session, so they hold even when no skill is loaded:
+
+| Rule | What it says |
+|------|--------------|
+| `code-changes` | Every changed line traces to the request; no extras, no drive-by edits |
+| `comments` | Comment only when the code cannot say it; never trust a comment over the code |
+| `git` | No commit unless asked, no `git add -A`, no secrets, no `--no-verify`, no rewriting pushed history |
+| `testing` | Never weaken a test or criterion to pass; check the real thing |
+| `writing` | No em dash, en dash, ` -- ` or middle dot as a separator |
 
 ## When it pays off
 
