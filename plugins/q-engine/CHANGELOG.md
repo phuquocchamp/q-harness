@@ -7,6 +7,11 @@ Entries before the first git tag were back-filled from commit history, so they h
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-07
+
+### Added
+- Rules loaded into every session by a SessionStart hook: code-changes, comments (don't trust comments), git, testing, writing (no em dash, en dash, ` -- ` or middle dot).
+
 ## [0.3.0] - 2026-11-22
 
 ### Added

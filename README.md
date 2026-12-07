@@ -14,7 +14,7 @@ Each plugin installs on its own. Pick the ones you need.
 | <img src="docs/images/icons/q-pilot.svg" width="20" alt=""> [`q-pilot`](plugins/q-pilot/README.md) | 0.12.0 | mod, skill | Runs browser tasks and UI tests from a prompt; a live dashboard shows every step |
 | <img src="docs/images/icons/q-graph.svg" width="20" alt=""> [`q-graph`](plugins/q-graph/README.md) | 0.3.0 | mod | Draws the subagents, teammates and Workflow runs of a session as a live graph |
 | <img src="docs/images/icons/q-advisor.svg" width="20" alt=""> [`q-advisor`](plugins/q-advisor/README.md) | 0.1.0 | mod | Tells you when to compact, clear or switch model, and focuses autocompact |
-| <img src="docs/images/icons/q-engine.svg" width="20" alt=""> [`q-engine`](plugins/q-engine/README.md) | 0.3.0 | agents, skills | A software team as subagents (PM to verifier) with feature and bug workflows |
+| <img src="docs/images/icons/q-engine.svg" width="20" alt=""> [`q-engine`](plugins/q-engine/README.md) | 0.4.0 | agents, skills, hooks | A software team as subagents (PM to verifier) with feature and bug workflows |
 | <img src="docs/images/icons/q-explain.svg" width="20" alt=""> [`q-explain`](plugins/q-explain/README.md) | 0.1.1 | skills | Explains a topic as plain English, a diagram, an interactive page or a video |
 | <img src="docs/images/icons/q-coach.svg" width="20" alt=""> [`q-coach`](plugins/q-coach/README.md) | 0.3.1 | skill, mod | Coaches your prompts and technical English, with live tips while you type |
 
