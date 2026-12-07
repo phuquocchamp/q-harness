@@ -187,6 +187,8 @@ body{background:var(--q-sidebar);color:var(--q-fg);font:400 14px/1.43 var(--q-sa
 .side .ttl>b{display:block;font:600 16px/24px var(--q-sans);overflow-wrap:anywhere}
 .side .meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
 .side .top .q-btn{flex:none}
+.side .top .mode{flex:none;height:24px;padding:2px;margin-right:4px;background:color-mix(in srgb,var(--q-fg) 8%,transparent)}
+.side .top .mode>button{padding:0 8px;font-size:12px;border-radius:var(--q-r-sm)}
 .side .pin[aria-pressed="true"]{color:var(--q-accent)}
 .side h3{display:flex;align-items:center;gap:8px;font:500 12px/16px var(--q-sans);color:var(--q-muted);margin:20px 0 6px;padding-top:16px;border-top:1px solid var(--q-line)}
 .side h3 em{font:400 12px/16px var(--q-mono);font-style:normal}
@@ -232,14 +234,17 @@ details.fold summary:hover{color:var(--q-fg)}
 details.fold.sec{margin:20px 0 0;padding-top:12px;border-top:1px solid var(--q-line)}
 details.fold.sec[open]>summary{margin-bottom:6px}
 /* Markdown preview of prompts and results: sanitized HTML, the raw text one click away. */
-.mdwrap{position:relative;margin:4px 0}
-.mdwrap .mode{position:absolute;top:6px;right:6px;z-index:1;height:24px;padding:2px;background:color-mix(in srgb,var(--q-fg) 8%,transparent)}
+/* The md/raw switch sits on its own row above the box, so the text keeps the box's full width. */
+.mdwrap{display:flex;flex-direction:column;margin:4px 0}
+.mdwrap .mode{align-self:flex-end;margin-bottom:4px;height:24px;padding:2px;background:color-mix(in srgb,var(--q-fg) 8%,transparent)}
 .mdwrap .mode>button{padding:0 8px;font-size:12px;border-radius:var(--q-r-sm)}
-.mdwrap pre.txt{margin:0;padding-right:84px}
+.mdwrap pre.txt{margin:0}
 /* In the side panel the whole text shows: the panel scrolls, not a box inside it (no scrollbar under md/raw). */
 .side .md,.side .jsv,.side .mdwrap pre.txt{max-height:none;overflow:visible}
+/* Code blocks in the side panel wrap too (a skill's frontmatter description is one long line): no sideways scroll. */
+.side .md pre{white-space:pre-wrap;overflow-wrap:anywhere}
 /* A JSON output as a tree: objects and arrays fold, scalars are coloured by type. */
-.jsv{max-height:420px;overflow:auto;background:var(--q-sunken);border:1px solid var(--q-line);border-radius:var(--q-r-md);padding:8px 84px 8px 8px;font:400 12px/1.6 var(--q-mono);overflow-wrap:anywhere}
+.jsv{max-height:420px;overflow:auto;background:var(--q-sunken);border:1px solid var(--q-line);border-radius:var(--q-r-md);padding:8px;font:400 12px/1.6 var(--q-mono);overflow-wrap:anywhere}
 .jsv details{margin:0}
 .jsv summary{cursor:pointer;list-style:none;border-radius:var(--q-r-xs);padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .jsv summary::-webkit-details-marker{display:none}
@@ -256,7 +261,7 @@ details.fold.sec[open]>summary{margin-bottom:6px}
 .jsv .c,.jsv .pv{color:var(--q-muted)}
 .jsv .more{padding:0 4px 0 16px;color:var(--q-muted)}
 .jsnote{margin:4px 0 0;font:400 12px/16px var(--q-sans);color:var(--q-muted)}
-.md{max-height:420px;overflow:auto;background:var(--q-sunken);border:1px solid var(--q-line);border-radius:var(--q-r-md);padding:8px 84px 8px 12px;font:400 14px/1.6 var(--q-sans);overflow-wrap:anywhere}
+.md{max-height:420px;overflow:auto;background:var(--q-sunken);border:1px solid var(--q-line);border-radius:var(--q-r-md);padding:8px 12px;font:400 14px/1.6 var(--q-sans);overflow-wrap:anywhere}
 .md>:first-child{margin-top:0}.md>:last-child{margin-bottom:0}
 .md h1,.md h2,.md h3,.md h4,.md h5,.md h6{font:600 14px/1.35 var(--q-sans);margin:12px 0 4px;color:var(--q-fg);text-transform:none;letter-spacing:0;display:block;border:0;padding:0}
 .md h1{font-size:17px}.md h2{font-size:16px}.md h3{font-size:15px}
@@ -1050,18 +1055,14 @@ details.fold.sec[open]>summary{margin-bottom:6px}
   const mdHtml = text => DOMPurify.sanitize(marked.parse(text, { gfm: true, breaks: true }), PURIFY)
   const MD_KEY = 'q-graph.md'
   /**
-   * A text block with a raw/md toggle. With `md` (prompts, results, text that looks like markdown) it is
-   * rendered by default and the toggle is kept per browser; otherwise it starts raw and the toggle is this
-   * block's only. `source` is the markdown to render when it differs from the raw text (a JSON input).
+   * A text block, rendered as markdown or shown raw by the one md/raw switch in the sidebar head. With `md`
+   * false (text that does not look like markdown) it always shows raw. `source` is the markdown to render
+   * when it differs from the raw text (a JSON input).
    */
   function Md({ text, source, className, md = true }) {
-    const [raw, setRaw] = React.useState(() => !MD_OK || !md || loadPref(MD_KEY, 'md') === 'raw')
+    const raw = !MD_OK || !md || React.useContext(SideCtx).mdRaw
     const html = React.useMemo(() => (raw ? '' : mdHtml(source == null ? text : source)), [text, source, raw])
-    const flip = () => { const v = !raw; setRaw(v); if (md) savePref(MD_KEY, v ? 'raw' : 'md') }
     return h('div', { className: 'mdwrap' },
-      MD_OK ? h('span', { className: 'mode q-tabs q-tabs-sm', role: 'group', 'aria-label': 'Display mode' },
-        h('button', { title: 'Show as markdown', 'aria-pressed': !raw, onClick: () => raw && flip() }, 'md'),
-        h('button', { title: 'Show raw text', 'aria-pressed': raw, onClick: () => !raw && flip() }, 'raw')) : null,
       raw ? h('pre', { className: 'txt' + (className ? ' ' + className : '') }, text)
         : h('div', { className: 'md' + (className ? ' ' + className : ''), dangerouslySetInnerHTML: { __html: html } }))
   }
@@ -1188,9 +1189,9 @@ details.fold.sec[open]>summary{margin-bottom:6px}
   }
 
   /** The sidebar's width controls, read by every detail view's header. */
-  const SideCtx = React.createContext({ wide: false, toggleWide: () => {}, pinned: false, togglePin: () => {} })
+  const SideCtx = React.createContext({ wide: false, toggleWide: () => {}, pinned: false, togglePin: () => {}, mdRaw: false, setMdRaw: () => {} })
   const Head = ({ title, chip, color, status, onClose }) => {
-    const { wide, toggleWide, pinned, togglePin } = React.useContext(SideCtx)
+    const { wide, toggleWide, pinned, togglePin, mdRaw, setMdRaw } = React.useContext(SideCtx)
     const kf = color && color.includes('--q-k-') ? fillOf(color) : null
     const ibtn = (cls, name, props) => h('button', { className: 'q-btn q-btn-ghost q-btn-icon q-btn-xs ' + cls, ...props }, icon(name))
     return h('div', { className: 'top' },
@@ -1199,6 +1200,9 @@ details.fold.sec[open]>summary{margin-bottom:6px}
         chip || status ? h('div', { className: 'meta' },
           chip ? h('span', { className: 'q-badge ' + (kf ? 'q-badge-kind' : 'q-badge-secondary'), style: kf ? { '--kf': kf, '--k': color } : null }, kf ? h('i', { className: 'q-dot' }) : null, chip) : null,
           status ? h(StateBadge, { s: status, withDetail: true }) : null) : null),
+      MD_OK ? h('span', { className: 'mode q-tabs q-tabs-sm', role: 'group', 'aria-label': 'Text display mode' },
+        h('button', { title: 'Show text as markdown', 'aria-pressed': !mdRaw, onClick: () => setMdRaw(false) }, 'md'),
+        h('button', { title: 'Show text raw', 'aria-pressed': mdRaw, onClick: () => setMdRaw(true) }, 'raw')) : null,
       ibtn('x pin', 'pin', { title: pinned ? 'Unpin: hide the sidebar when nothing is selected' : 'Pin: keep the sidebar open, showing main when nothing is selected', 'aria-label': pinned ? 'Unpin sidebar' : 'Pin sidebar', 'aria-pressed': pinned, onClick: togglePin }),
       ibtn('x wide', wide ? 'minimize' : 'maximize', { title: wide ? 'Shrink sidebar' : 'Expand sidebar', 'aria-label': wide ? 'Shrink sidebar' : 'Expand sidebar', 'aria-pressed': wide, onClick: toggleWide }),
       ibtn('x', 'x', { title: 'Close (Esc)', 'aria-label': 'Close', onClick: onClose }))
@@ -1391,7 +1395,7 @@ details.fold.sec[open]>summary{margin-bottom:6px}
 
   const HZ_BY_KEY = 'q-graph.harnessBy'
   /** The harness graph: a canvas of its own with a toolbar, and its sidebar. */
-  function HarnessView({ g, now, mode, onShowAgent, sideW, onResize, pinned, togglePin }) {
+  function HarnessView({ g, now, mode, mem, onShowAgent, sideW, onResize, pinned, togglePin }) {
     const hz = g.harness
     const items = React.useMemo(() => hzItems(hz), [hz])
     const used = React.useMemo(() => hzUsed(g, items), [g, items])
@@ -1400,12 +1404,15 @@ details.fold.sec[open]>summary{margin-bottom:6px}
     const hotSig = hzHot(g, alias, now)
     const hot = React.useMemo(() => new Set(hotSig ? hotSig.split('\n') : []), [hotSig])
     const [by, setByNow] = React.useState(() => (loadPref(HZ_BY_KEY, 'source') === 'kind' ? 'kind' : 'source'))
-    const [q, setQ] = React.useState('')
-    const [usedOnly, setUsedOnly] = React.useState(false)
-    const [folded, setFolded] = React.useState(() => new Set())
-    const [openKinds, setOpenKinds] = React.useState(() => new Set())
-    const [opened, setOpened] = React.useState(() => new Set())
-    const [sel, setSel] = React.useState(null)
+    // `mem` outlives this view: switching Workflow | Harness and back keeps the filter, folds, selection and view.
+    const m = mem.current
+    const [q, setQ] = React.useState(() => m.q || '')
+    const [usedOnly, setUsedOnly] = React.useState(() => !!m.usedOnly)
+    const [folded, setFolded] = React.useState(() => m.folded || new Set())
+    const [openKinds, setOpenKinds] = React.useState(() => m.openKinds || new Set())
+    const [opened, setOpened] = React.useState(() => m.opened || new Set())
+    const [sel, setSel] = React.useState(() => m.sel || null)
+    React.useEffect(() => { Object.assign(mem.current, { q, usedOnly, folded, openKinds, opened, sel }) }, [q, usedOnly, folded, openKinds, opened, sel])
     const setBy = v => { setByNow(v); savePref(HZ_BY_KEY, v); setFolded(new Set()); setOpenKinds(new Set()); setOpened(new Set()); setSel(null) }
     const flip = set => id => set(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n })
     const onFold = React.useCallback(flip(setFolded), [])
@@ -1455,7 +1462,8 @@ details.fold.sec[open]>summary{margin-bottom:6px}
         h(RF.ReactFlow, {
           nodes, edges: built.edges, nodeTypes: hzNodeTypes, edgeTypes, minZoom: 0.2, maxZoom: 2,
           // Below the toolbar, which takes two rows on a narrow canvas.
-          defaultViewport: { x: FRAME_PAD, y: HZ_TOP, zoom: FRAME_MIN },
+          defaultViewport: m.vp || { x: FRAME_PAD, y: HZ_TOP, zoom: FRAME_MIN },
+          onMoveEnd: (_, vp) => { mem.current.vp = vp },
           nodesDraggable: false, nodesConnectable: false, panOnDrag: true, zoomOnScroll: true, zoomOnPinch: true,
           deleteKeyCode: null, selectionKeyCode: null, multiSelectionKeyCode: null,
           onNodesChange: changes => onNodesChange(changes.filter(c => c.type !== 'select' && c.type !== 'remove')),
@@ -1629,6 +1637,9 @@ details.fold.sec[open]>summary{margin-bottom:6px}
 
   function SidePanel({ width, onResize, pinned, togglePin, children }) {
     const [drag, setDrag] = React.useState(false)
+    // One md/raw switch for every text block in the sidebar (JSON outputs keep their own json/raw), kept per browser.
+    const [mdRaw, setRawState] = React.useState(() => loadPref(MD_KEY, 'md') === 'raw')
+    const setMdRaw = v => { setRawState(v); savePref(MD_KEY, v ? 'raw' : 'md') }
     const w = clampW(width)
     const [tall, setTall] = React.useState(false)
     const narrow = window.innerWidth <= 760
@@ -1660,7 +1671,7 @@ details.fold.sec[open]>summary{margin-bottom:6px}
     }
     return h('aside', { className: 'side' + (drag ? ' drag' : '') + (narrow && tall ? ' tall' : ''), 'aria-label': 'Node detail', style: { '--side-w': w + 'px' } },
       h('div', { className: 'grip', role: 'separator', 'aria-orientation': 'vertical', 'aria-label': 'Resize sidebar', 'aria-valuenow': w, 'aria-valuemin': SIDE_MIN, 'aria-valuemax': clampW(Infinity), tabIndex: 0, title: 'Drag to resize, double-click to expand', onPointerDown, onDoubleClick: toggleWide, onKeyDown }),
-      h(SideCtx.Provider, { value: { wide, toggleWide, pinned, togglePin } }, h('div', { className: 'scroll' }, children)))
+      h(SideCtx.Provider, { value: { wide, toggleWide, pinned, togglePin, mdRaw, setMdRaw } }, h('div', { className: 'scroll' }, children)))
   }
 
   const PIN_KEY = 'q-graph.pin', WORK_KEY = 'q-graph.working', NAV_KEY = 'q-graph.nav', GROUPS_KEY = 'q-graph.groups.v2'
@@ -1916,10 +1927,12 @@ details.fold.sec[open]>summary{margin-bottom:6px}
       return () => window.removeEventListener('resize', on)
     }, [])
     const rf = React.useRef(null), canvas = React.useRef(null), framed = React.useRef(false)
+    // Each canvas's pan and zoom (and the harness's folds and filter), so switching Workflow | Harness and back leaves both where they were.
+    const wfView = React.useRef(null), hzMem = React.useRef({})
     const moved = React.useRef(new Map())
     const [movedAny, setMovedAny] = React.useState(false)
     const choose = id => {
-      if ((id === selfId ? null : id) !== sid) { setSel(null); framed.current = false; moved.current.clear(); setMovedAny(false) }
+      if ((id === selfId ? null : id) !== sid) { setSel(null); framed.current = false; wfView.current = null; moved.current.clear(); setMovedAny(false) }
       setPick(id === selfId ? null : id)
       if (isNarrow()) setNavOpen(false)
     }
@@ -2043,9 +2056,9 @@ details.fold.sec[open]>summary{margin-bottom:6px}
       counts)
 
     let body
-    const mode = g ? h(ModeSwitch, { harness: hzOn, hz: g.harness, onChange: on => { setHzOpen(on); framed.current = false } }) : null
+    const mode = g ? h(ModeSwitch, { harness: hzOn, hz: g.harness, onChange: on => { if (on && rf.current) wfView.current = rf.current.getViewport(); setHzOpen(on) } }) : null
     if (!g) body = h('div', { className: 'empty' }, sid ? (other && other.error ? other.error : 'Reading the session from its transcripts…') : 'Waiting for the session\'s first snapshot…')
-    else if (hzOn) body = h(HarnessView, { g, now, mode, onShowAgent: showFromHarness, sideW, onResize: resize, pinned, togglePin })
+    else if (hzOn) body = h(HarnessView, { g, now, mode, mem: hzMem, onShowAgent: showFromHarness, sideW, onResize: resize, pinned, togglePin })
     else body = h('div', { className: 'row' },
       h('div', { className: 'canvas', ref: canvas },
         h('div', { className: 'ovl' },
@@ -2056,6 +2069,8 @@ details.fold.sec[open]>summary{margin-bottom:6px}
             h('button', { className: 'q-btn q-btn-outline q-btn-sm', title: 'Expand every collapsed card', disabled: !folded.size, onClick: unfoldAll }, 'Expand all'))),
         h(RF.ReactFlow, {
           nodes, edges, nodeTypes, edgeTypes, minZoom: 0.2, maxZoom: 2,
+          defaultViewport: wfView.current || undefined,
+          onMoveEnd: (_, vp) => { wfView.current = vp },
           onInit: inst => { rf.current = inst; setReady(n => n + 1) },
           onNodesChange: changes => {
             for (const c of changes) if (c.type === 'position' && c.position && !c.id.startsWith('use:') && !c.id.startsWith('sum:') && !c.id.startsWith('grp:')) { moved.current.set(c.id, c.position); if (!movedAny) setMovedAny(true) }
